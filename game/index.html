@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FALLING ISLES</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#07182b;
+    font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,sans-serif;color:#fff}
+  #sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .panel{position:fixed;background:rgba(6,24,43,.72);border:1px solid rgba(255,255,255,.28);
+    border-radius:16px;backdrop-filter:blur(8px);box-shadow:0 10px 34px rgba(0,0,0,.35)}
+  #topbar{top:14px;left:50%;transform:translateX(-50%);padding:8px 18px;text-align:center;min-width:430px}
+  #topbar h1{font-size:25px;letter-spacing:.16em;color:#ffe3a3}
+  #topbar p{font-size:12.5px;opacity:.92;margin-top:2px}
+  #leftHud{left:14px;top:96px;width:178px;padding:12px 14px}
+  #rightHud{right:14px;top:96px;width:196px;padding:12px 14px}
+  .lab{font-size:10px;letter-spacing:.18em;opacity:.75;text-transform:uppercase}
+  .big{font-size:27px;font-weight:800;line-height:1.08}
+  .row{display:flex;justify-content:space-between;gap:8px;margin:5px 0;font-size:13px}
+  .row b{font-variant-numeric:tabular-nums}
+  #sinkDial{margin-top:9px;padding:9px;border-radius:12px;background:rgba(255,122,61,.18);
+    border:1px solid rgba(255,180,84,.65);text-align:center}
+  #sinkDial .big{color:#ffb054}
+  #sinkDial.danger{background:rgba(255,45,45,.24);border-color:#ff6b5e}
+  #sinkDial.danger .big{color:#ff7a6e}
+  #map{width:100%;height:118px;display:block;margin-top:6px}
+  #gauges{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+  .gauge{background:rgba(255,255,255,.08);border-radius:11px;padding:7px 8px;text-align:center}
+  .gauge .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+  #toast{position:fixed;left:50%;top:21%;transform:translateX(-50%);padding:11px 22px;
+    border-radius:999px;background:rgba(6,24,43,.82);border:1px solid rgba(255,227,163,.8);
+    font-size:19px;font-weight:800;letter-spacing:.04em;opacity:0;transition:opacity .18s;pointer-events:none;
+    text-align:center;max-width:88vw;z-index:9}
+  #keys{left:50%;bottom:13px;transform:translateX(-50%);padding:7px 16px;font-size:12.5px;
+    white-space:nowrap;opacity:.96}
+  #divertBtn{position:fixed;right:18px;bottom:58px;z-index:8;display:none;border:0;cursor:pointer;
+    padding:13px 20px;border-radius:999px;background:#ff7847;color:#fff;font-weight:900;
+    font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:7;
+    background:linear-gradient(180deg,rgba(4,18,36,.18),rgba(4,18,36,.55))}
+  #card{width:min(1060px,94vw);max-height:94vh;overflow:auto;padding:24px 28px;border-radius:24px;
+    background:rgba(6,24,43,.86);border:1px solid rgba(255,255,255,.32);
+    box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  #card h1{font-size:46px;letter-spacing:.12em;color:#ffe3a3;text-align:center}
+  #card .sub{text-align:center;font-size:16px;margin:5px 0 13px}
+  #card .hook{text-align:center;font-size:19px;font-weight:700;color:#ffd9a0}
+  #atlas{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin:14px 0}
+  .cell{aspect-ratio:1;border-radius:3px;background:rgba(255,255,255,.16);position:relative}
+  .cell.done{background:#ffd166}
+  .cell.today{outline:2px solid #ff7847}
+  .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;font-size:13.5px;line-height:1.5}
+  .cols h3{color:#ffe3a3;letter-spacing:.12em;font-size:12px;margin-bottom:5px}
+  #refits{display:flex;gap:9px;margin:13px 0}
+  .refit{flex:1;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.07);cursor:pointer;text-align:center}
+  .refit.sel{background:rgba(255,209,102,.24);border-color:#ffd166}
+  .refit b{display:block;font-size:15px}
+  #flyRow{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  button.act{border:0;cursor:pointer;padding:13px 30px;border-radius:999px;font-size:17px;
+    font-weight:900;background:#ffb054;color:#17304d}
+  button.act.alt{background:rgba(255,255,255,.16);color:#fff}
+  #report{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:7;
+    background:rgba(4,18,36,.45)}
+  #reportCard{width:min(760px,94vw);max-height:94vh;overflow:auto;padding:24px 30px;border-radius:24px;
+    background:rgba(6,24,43,.9);border:1px solid rgba(255,255,255,.32)}
+  #reportCard h2{font-size:34px;letter-spacing:.1em;color:#ffe3a3;text-align:center}
+  #grades{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+  .grade{text-align:center;background:rgba(255,255,255,.08);border-radius:14px;padding:10px}
+  .grade .g{font-size:34px;font-weight:900;color:#ffd166}
+  #timeline{font-size:13.5px;line-height:1.65;background:rgba(255,255,255,.06);
+    border-radius:14px;padding:12px 16px;max-height:220px;overflow:auto}
+  #paused{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;
+    font-size:54px;font-weight:900;letter-spacing:.3em;background:rgba(4,18,36,.45)}
+  body.menu #leftHud,body.menu #rightHud,body.menu #keys,body.menu #topbar{display:none}
+  @media (max-width:760px){
+    #topbar{min-width:0;width:94vw;padding:6px 8px}
+    #topbar h1{font-size:17px}
+    #topbar p{font-size:10.5px}
+    #leftHud{width:126px;top:78px;left:8px;padding:8px}
+    #rightHud{display:none}
+    .big{font-size:19px}
+    #keys{display:none}
+    #card{padding:16px}
+    #card h1{font-size:29px}
+    .cols{grid-template-columns:1fr}
+    #atlas{grid-template-columns:repeat(16,1fr)}
+  }
+</style>
+</head>
+<body class="menu">
+<canvas id="sky"></canvas>
+
+<div id="topbar" class="panel">
+  <h1>FALLING ISLES</h1>
+  <p id="subtitle">push or divert? every island is sinking</p>
+</div>
+
+<div id="leftHud" class="panel">
+  <div class="lab">Score</div>
+  <div class="big" id="score">0</div>
+  <div class="row"><span>Rings</span><b id="rings">0 / 12</b></div>
+  <div class="row"><span>Combo</span><b id="combo">x0</b></div>
+  <div class="row"><span>Fuel</span><b id="fuel">100</b></div>
+  <div class="row"><span>Time / par</span><b id="clock">0:00</b></div>
+  <div id="sinkDial">
+    <div class="lab">Next isle sinks in</div>
+    <div class="big" id="sinkTime">--</div>
+    <div id="sinkName" style="font-size:12px">-</div>
+  </div>
+</div>
+
+<div id="rightHud" class="panel">
+  <div class="lab">Route chart</div>
+  <canvas id="map" width="340" height="220"></canvas>
+  <div id="gauges">
+    <div class="gauge"><div class="lab">Altitude ft</div><div class="v" id="gAlt">0</div></div>
+    <div class="gauge"><div class="lab">Speed kt</div><div class="v" id="gSpd">0</div></div>
+    <div class="gauge"><div class="lab">Heading</div><div class="v" id="gHdg">000</div></div>
+    <div class="gauge"><div class="lab">Climb fpm</div><div class="v" id="gVsi">0</div></div>
+  </div>
+  <div class="row" style="margin-top:8px"><span>Next ring</span><b id="nextInfo">-</b></div>
+  <div class="row"><span>Refit</span><b id="refitInfo">-</b></div>
+</div>
+
+<div id="toast"></div>
+<button id="divertBtn">DIVERT (X) -400</button>
+<div id="keys" class="panel">Arrows / drag steer &nbsp; W/S throttle &nbsp; Shift boost &nbsp;
+  X divert &nbsp; C cockpit &nbsp; P pause &nbsp; M mute</div>
+<div id="paused">PAUSED</div>
+
+<div id="menu">
+  <div id="card">
+    <h1>FALLING ISLES</h1>
+    <p class="hook">Push or divert? Every island is sinking.</p>
+    <p class="sub" id="menuTitle"></p>
+    <div id="atlas"></div>
+    <div id="refits"></div>
+    <div class="cols">
+      <div>
+        <h3>HOW TO FLY</h3>
+        Thread the gold ring bolted to each sinking isle before it goes under.
+        Later isles sink faster. Under 30 seconds you get the call: push for
+        the ring, or divert and keep your combo. Land slow and aligned on the
+        last runway isle still standing.
+      </div>
+      <div>
+        <h3>ROUTE</h3>
+        <div id="routeInfo"></div>
+        <div id="progressInfo" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div id="flyRow">
+      <button class="act" id="flyBtn">FLY THIS ROUTE</button>
+      <button class="act alt" id="dailyBtn">DAILY ROUTE</button>
+      <button class="act alt" id="nextBtn">NEXT ROUTE</button>
+    </div>
+  </div>
+</div>
+
+<div id="report">
+  <div id="reportCard">
+    <h2>WHAT HAPPENED</h2>
+    <p class="sub" id="reportSub" style="text-align:center;margin:6px 0"></p>
+    <div id="grades"></div>
+    <div class="lab" style="margin-bottom:5px">Flight recorder</div>
+    <div id="timeline"></div>
+    <div id="flyRow">
+      <button class="act" id="againBtn">FLY AGAIN</button>
+      <button class="act alt" id="menuBtn">ROUTE ATLAS</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   FALLING ISLES - a sinking-archipelago flight game.
+   Systems: routeForge (144 seeded routes), sinkClock (escalating
+   island timers), divertCall (push-or-divert decision), refitBay
+   (3 pre-flight refits), landingGrader (S/A/B/C touchdown),
+   flightRecorder (WHAT HAPPENED report), chaseCamera, atlas.
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+function hashSeed(n) {
+  let x = (n >>> 0) || 1;
+  x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+  return x >>> 0;
+}
+function makeRng(seed) {
+  let s = hashSeed(seed);
+  return function () {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+}
+function fmtNum(n) { return n.toLocaleString("en-US"); }
+
+/* ---------------- routeForge: regions, weathers, audit ---------------- */
+const REGIONS = [
+  "Ember Coast", "Jade Archipelago", "Coral Shallows", "Lantern Bay",
+  "Gullwing Reach", "Amber Shoals", "Mistral Chain", "Pearl Atolls",
+  "Cinder Isles", "Willow Sound", "Harbour Lights", "Last Anchorage"
+];
+const WEATHERS = [
+  { name: "Dawn Patrol", sky: ["#2b5f8a", "#f2b880"], sea: "#1d5f7a", sun: .22, fog: .12, wind: 0 },
+  { name: "High Noon", sky: ["#2f7fc4", "#bfe6f5"], sea: "#17779b", sun: .5, fog: .05, wind: 0 },
+  { name: "Ember Dusk", sky: ["#3a3568", "#ff9a5c"], sea: "#274b6e", sun: .8, fog: .14, wind: 2 },
+  { name: "Lantern Night", sky: ["#0b1e3d", "#274b73"], sea: "#0d3350", sun: .12, fog: .18, wind: 0 },
+  { name: "Storm Front", sky: ["#33475e", "#8aa3b5"], sea: "#27566b", sun: .35, fog: .3, wind: 7 },
+  { name: "Sea Fog", sky: ["#5d7d94", "#c8d8de"], sea: "#3d7186", sun: .45, fog: .55, wind: 1 }
+];
+const PALETTES = [
+  ["#58a05c", "#8a6a4a", "#c96f4a"], ["#3f9e6e", "#6e5a44", "#b5542f"],
+  ["#7ab648", "#9a7a52", "#d98a4b"], ["#4c8f7a", "#5d4c3a", "#a86a8a"]
+];
+const ISLE_NAMES = [
+  "Tern", "Brine", "Copper", "Saffron", "Lowlight", "Gannet", "Pumice",
+  "Marigold", "Saltbox", "Verdigris", "Cormorant", "Amber", "Fennel",
+  "Breakwater", "Juniper", "Tidepool", "Lantern", "Osprey", "Seaglass",
+  "Windward", "Harbour", "Cinder", "Mackerel", "Alabaster"
+];
+const REFITS = [
+  { id: "tank", name: "Extra Tank", desc: "+18 fuel", fuel: 18 },
+  { id: "wide", name: "Wide Rings", desc: "rings +15% wide", wide: 1.15 },
+  { id: "slow", name: "Slow Sink", desc: "isles sink 12% slower", slow: .88 }
+];
+const ACHIEVEMENTS = [
+  "First Thread", "Combo Five", "Near Miss Artist", "Cool Divert",
+  "Photo Finish", "Full House", "Greased Landing", "Storm Rider",
+  "Night Owl", "Atlas Walker"
+];
+
+function routeSpec(index) {
+  const region = Math.floor(index / 12) % 12;
+  const weather = Math.floor(index / 2) % 6;
+  const tier = index % 2;
+  return { index, region, weather, tier };
+}
+function routeLabel(index) {
+  const s = routeSpec(index);
+  return REGIONS[s.region] + " - " + WEATHERS[s.weather].name +
+    (s.tier ? " - Fast Sink" : " - Slow Sink");
+}
+
+/* One route: start isle, 12 ring isles, 2 decoys, runway isle.
+   Every counted object is really generated here. */
+function buildRoute(index) {
+  const spec = routeSpec(index);
+  const rng = makeRng(7919 * (index + 1) + 104729);
+  const isles = [];
+  let x = 0, z = 0, heading = 0;
+  const counts = { houses: 0, trees: 0, lamps: 0, lighthouses: 0,
+    peaks: 0, clouds: 0, boats: 0, birds: 0, details: 0 };
+  function makeIsle(kind, ringNo) {
+    const radius = kind === "runway" ? 150 : 78 + rng() * 62;
+    const isle = {
+      kind, ringNo, x, z, radius,
+      height: 26 + rng() * 30,
+      name: ISLE_NAMES[Math.floor(rng() * ISLE_NAMES.length)] + " Isle",
+      palette: PALETTES[Math.floor(rng() * PALETTES.length)],
+      lean: (rng() - .5) * .12,
+      houses: [], trees: [], lamps: [], details: [],
+      lighthouse: rng() < .42, peak: rng() < .38,
+      sink: 0, sinkRate: 0, started: false, gone: false, resolved: false
+    };
+    const nH = 18 + Math.floor(rng() * 30);
+    for (let i = 0; i < nH; i++) {
+      const a = rng() * TAU, r = Math.sqrt(rng()) * radius * .72;
+      isle.houses.push({ dx: Math.cos(a) * r, dz: Math.sin(a) * r,
+        w: 7 + rng() * 8, h: 7 + rng() * 13, lit: rng() < .55 });
+    }
+    const nT = 30 + Math.floor(rng() * 44);
+    for (let i = 0; i < nT; i++) {
+      const a = rng() * TAU, r = Math.sqrt(rng()) * radius * .9;
+      isle.trees.push({ dx: Math.cos(a) * r, dz: Math.sin(a) * r, s: .7 + rng() * .9 });
+    }
+    const nL = 14 + Math.floor(rng() * 22);
+    for (let i = 0; i < nL; i++) {
+      const a = (i / nL) * TAU + rng() * .2;
+      isle.lamps.push({ dx: Math.cos(a) * radius * .8, dz: Math.sin(a) * radius * .8 });
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = rng() * TAU, r = Math.sqrt(rng()) * radius * .88;
+      isle.details.push({ dx: Math.cos(a) * r, dz: Math.sin(a) * r,
+        kind: Math.floor(rng() * 3), s: .6 + rng() * 1.1 });
+    }
+    counts.houses += isle.houses.length;
+    counts.trees += isle.trees.length;
+    counts.lamps += isle.lamps.length;
+    counts.details += isle.details.length;
+    if (isle.lighthouse) counts.lighthouses++;
+    if (isle.peak) counts.peaks++;
+    isles.push(isle);
+    return isle;
+  }
+  makeIsle("start", -1);
+  for (let r = 0; r < 12; r++) {
+    heading += (rng() - .5) * .55;
+    const leg = 620 + rng() * 260;
+    x += Math.sin(heading) * leg;
+    z -= Math.cos(heading) * leg;
+    const isle = makeIsle("ring", r);
+    isle.ringY = isle.height + 58 + rng() * 46;
+    isle.ringR = 34;
+    if (r === 3 || r === 8) {
+      const saveX = x, saveZ = z;
+      x += (rng() < .5 ? -1 : 1) * (340 + rng() * 180);
+      z -= 160 + rng() * 200;
+      makeIsle("decoy", -1);
+      x = saveX; z = saveZ;
+    }
+  }
+  heading += (rng() - .5) * .4;
+  x += Math.sin(heading) * 760;
+  z -= Math.cos(heading) * 760;
+  const runway = makeIsle("runway", 12);
+  runway.heading = heading;
+  const clouds = [], boats = [], birds = [];
+  for (let i = 0; i < 40; i++) {
+    const t = rng();
+    clouds.push({ x: lerp(0, x, t) + (rng() - .5) * 1800,
+      y: 210 + rng() * 190, z: lerp(0, z, t) + (rng() - .5) * 1800,
+      s: 60 + rng() * 130 });
+  }
+  for (let i = 0; i < 14; i++) {
+    const t = rng();
+    boats.push({ x: lerp(0, x, t) + (rng() - .5) * 1200,
+      z: lerp(0, z, t) + (rng() - .5) * 1200, a: rng() * TAU });
+  }
+  for (let i = 0; i < 20; i++) {
+    const t = rng();
+    birds.push({ x: lerp(0, x, t) + (rng() - .5) * 900,
+      y: 120 + rng() * 130, z: lerp(0, z, t) + (rng() - .5) * 900,
+      ph: rng() * TAU });
+  }
+  counts.clouds += clouds.length;
+  counts.boats += boats.length;
+  counts.birds += birds.length;
+  let distance = 0;
+  for (let i = 1; i < isles.length; i++) {
+    if (isles[i].kind === "decoy") continue;
+    const prev = isles.slice(0, i).reverse().find(o => o.kind !== "decoy");
+    distance += Math.hypot(isles[i].x - prev.x, isles[i].z - prev.z);
+  }
+  const par = clamp(distance / 52, 80, 190);
+  return { spec, isles, clouds, boats, birds, counts, distance, par };
+}
+
+let auditCache = null;
+function auditCounts() {
+  if (auditCache) return auditCache;
+  const total = { routes: 144, islands: 0, rings: 0, houses: 0, trees: 0,
+    lamps: 0, lighthouses: 0, peaks: 0, clouds: 0, boats: 0, birds: 0,
+    details: 0, units: 0 };
+  for (let i = 0; i < 144; i++) {
+    const r = buildRoute(i);
+    total.islands += r.isles.length;
+    total.rings += r.isles.filter(o => o.kind === "ring").length;
+    for (const k of ["houses", "trees", "lamps", "lighthouses", "peaks",
+      "clouds", "boats", "birds", "details"]) total[k] += r.counts[k];
+  }
+  total.units = total.islands + total.rings + total.houses + total.trees +
+    total.lamps + total.lighthouses + total.peaks + total.clouds +
+    total.boats + total.birds + total.details;
+  auditCache = total;
+  return total;
+}
+function gameTitle() {
+  const a = auditCounts();
+  return "FALLING ISLES: push or divert? every island is sinking - " +
+    "144 routes, 12 rings, 10 achievements, 3 refits, graded landing, " +
+    "flight recorder, par-time medals, daily route, " +
+    fmtNum(a.units) + " procedural units";
+}
+/* ---------------- save data ---------------- */
+const SAVE_KEY = "falling-isles-v1";
+let save = { landed: {}, medals: {}, best: 0, achievements: {}, refit: "tank", route: 5 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = Object.assign(save, JSON.parse(raw));
+} catch (e) { /* private mode: play without saving */ }
+function persist() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+function dailyRouteIndex(date) {
+  const d = date || new Date();
+  const key = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
+  return hashSeed(key * 2654435761) % 144;
+}
+
+/* ---------------- synth audio (no files) ---------------- */
+let audioCtx = null, muted = false;
+function beep(freq, dur, type, gain, slideTo) {
+  if (muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(gain || .12, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur + .02);
+  } catch (e) { /* audio is decoration */ }
+}
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+function ringChime(combo) { beep(SCALE[Math.min(combo, 7)], .35, "triangle", .16); }
+function warnTone() { beep(392, .18, "square", .07); setTimeout(() => beep(392, .18, "square", .07), 210); }
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) =>
+  setTimeout(() => beep(f, .4, "triangle", .15), i * 130)); }
+
+/* ---------------- flight state ---------------- */
+const G = {
+  mode: "menu", route: null, routeIndex: save.route || 0,
+  refit: REFITS.find(r => r.id === save.refit) || REFITS[0],
+  plane: null, score: 0, combo: 0, ringsHit: 0, nextRing: 0,
+  fuel: 100, maxFuel: 100, time: 0, cockpit: false, paused: false,
+  recorder: [], warnedRing: -1, warnedFuel: false, over: false,
+  camPitch: 0, camRoll: 0, shake: 0, result: null, shot: null
+};
+function logEvent(text) {
+  G.recorder.push({ t: G.time, text });
+}
+function toast(text, ms) {
+  const el = $("toast");
+  el.textContent = text;
+  el.style.opacity = "1";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.style.opacity = "0"; }, ms || 1900);
+}
+function unlock(name) {
+  if (!save.achievements[name]) {
+    save.achievements[name] = true;
+    persist();
+    toast("Achievement: " + name, 2400);
+  }
+}
+
+function startFlight(routeIndex) {
+  G.routeIndex = ((routeIndex % 144) + 144) % 144;
+  save.route = G.routeIndex;
+  G.route = buildRoute(G.routeIndex);
+  const tierMul = G.route.spec.tier ? 1.25 : 1;
+  const slowMul = G.refit.slow || 1;
+  for (const isle of G.route.isles) {
+    if (isle.kind === "ring") {
+      /* sinkClock: later rings sink faster, +4% per ring. */
+      isle.sinkRate = (isle.height + 34) / 95 * tierMul * slowMul *
+        (1 + isle.ringNo * .04);
+    }
+  }
+  G.maxFuel = 100 + (G.refit.fuel || 0);
+  G.fuel = G.maxFuel;
+  G.plane = { x: 0, y: 128, z: 260, heading: 0, pitch: 0, roll: 0,
+    speed: 118, throttle: .72, vsi: 0 };
+  G.score = 0; G.combo = 0; G.ringsHit = 0; G.nextRing = 0;
+  G.time = 0; G.over = false; G.paused = false; G.result = null;
+  G.recorder = []; G.warnedRing = -1; G.warnedFuel = false;
+  G.camPitch = 0; G.camRoll = 0;
+  pointer.active = false; pointer.dx = 0; pointer.dy = 0;
+  G.mode = "fly";
+  document.body.classList.remove("menu");
+  $("menu").style.display = "none";
+  $("report").style.display = "none";
+  $("paused").style.display = "none";
+  $("subtitle").textContent = routeLabel(G.routeIndex) +
+    " - par " + fmtTime(G.route.par);
+  $("refitInfo").textContent = G.refit.name;
+  logEvent("Takeoff from the start isle, " + G.refit.name + " fitted.");
+  if (G.route.spec.weather === 4) unlock("Storm Rider");
+  if (G.route.spec.weather === 3) unlock("Night Owl");
+  updateHud(true);
+}
+function ringIsles() { return G.route.isles.filter(o => o.kind === "ring"); }
+function currentTarget() {
+  if (!G.route) return null;
+  if (G.nextRing < 12) return ringIsles()[G.nextRing];
+  return G.route.isles.find(o => o.kind === "runway");
+}
+function sinkSecondsLeft(isle) {
+  if (!isle || isle.kind !== "ring") return Infinity;
+  if (!isle.started) return 95 / (1 + isle.ringNo * .04);
+  return Math.max(0, (isle.height + 34 - isle.sink) / isle.sinkRate);
+}
+
+/* ---------------- divertCall ---------------- */
+function canDivert() {
+  const t = currentTarget();
+  return G.mode === "fly" && !G.over && !G.paused && t &&
+    t.kind === "ring" && t.started && sinkSecondsLeft(t) < 30;
+}
+function divert() {
+  if (!canDivert()) return false;
+  const t = currentTarget();
+  t.resolved = true;
+  G.score = Math.max(0, G.score - 400);
+  G.fuel = Math.max(0, G.fuel - 6);
+  logEvent("Diverted past " + t.name + " with " +
+    Math.ceil(sinkSecondsLeft(t)) + "s left. Combo kept.");
+  toast("DIVERTED - combo kept, -400", 2000);
+  beep(330, .3, "triangle", .13, 220);
+  unlock("Cool Divert");
+  G.nextRing++;
+  updateHud(true);
+  return true;
+}
+
+/* ---------------- landingGrader ---------------- */
+function gradeOf(value, s, a, b) {
+  return value <= s ? "S" : value <= a ? "A" : value <= b ? "B" : "C";
+}
+function gradeLanding(speedKt, alignDeg, centreOff, sinkFpm) {
+  return [
+    { label: "Touchdown speed", value: Math.round(speedKt) + " kt",
+      grade: gradeOf(speedKt, 82, 98, 118) },
+    { label: "Alignment", value: Math.round(alignDeg) + " deg",
+      grade: gradeOf(alignDeg, 6, 14, 26) },
+    { label: "Centreline", value: Math.round(centreOff) + " m off",
+      grade: gradeOf(centreOff, 14, 34, 70) },
+    { label: "Sink rate", value: Math.round(sinkFpm) + " fpm",
+      grade: gradeOf(sinkFpm, 320, 620, 1050) }
+  ];
+}
+function medalFor(rings, time, par, landed) {
+  if (!landed) return null;
+  if (rings >= 11 && time <= par) return "gold";
+  if (rings >= 8 && time <= par * 1.25) return "silver";
+  return "bronze";
+}
+
+function endFlight(kind, detail) {
+  if (G.over) return;
+  G.over = true;
+  G.mode = "report";
+  const runway = G.route.isles.find(o => o.kind === "runway");
+  let grades = null, medal = null;
+  if (kind === "landed") {
+    const p = G.plane;
+    let align = Math.abs(((p.heading - runway.heading) % TAU + TAU) % TAU);
+    if (align > Math.PI) align = TAU - align;
+    const centre = Math.abs((p.x - runway.x) * Math.cos(runway.heading) +
+      (p.z - runway.z) * Math.sin(runway.heading));
+    grades = gradeLanding(p.speed, align * 180 / Math.PI, centre,
+      Math.max(0, -p.vsi));
+    const fuelBonus = Math.round(G.fuel * 9);
+    G.score += 2500 + fuelBonus;
+    medal = medalFor(G.ringsHit, G.time, G.route.par, true);
+    save.landed[G.routeIndex] = true;
+    const rank = { bronze: 1, silver: 2, gold: 3 };
+    if (!save.medals[G.routeIndex] ||
+        rank[medal] > rank[save.medals[G.routeIndex]]) {
+      save.medals[G.routeIndex] = medal;
+    }
+    if (G.ringsHit >= 12) unlock("Full House");
+    if (grades.every(g => g.grade === "S")) unlock("Greased Landing");
+    if (Object.keys(save.landed).length >= 12) unlock("Atlas Walker");
+    logEvent("Landed on the runway isle. Fuel bonus +" + fuelBonus + ".");
+    fanfare();
+  } else {
+    logEvent(detail);
+    beep(196, .7, "sawtooth", .1, 82);
+  }
+  if (G.score > save.best) save.best = G.score;
+  persist();
+  G.result = { kind, detail, grades, medal };
+  showReport();
+}
+
+/* ---------------- the step: energy flight model ---------------- */
+const keys = {};
+const pointer = { active: false, x: 0, y: 0, dx: 0, dy: 0, moved: false };
+function step(dt) {
+  if (G.mode !== "fly" || G.over || G.paused) return;
+  const p = G.plane;
+  G.time += dt;
+  let steer = 0, climb = 0;
+  if (keys.ArrowLeft) steer -= 1;
+  if (keys.ArrowRight) steer += 1;
+  if (keys.ArrowUp) climb += 1;
+  if (keys.ArrowDown) climb -= 1;
+  if (pointer.active && pointer.moved) {
+    steer += clamp(pointer.dx / 130, -1, 1);
+    climb += clamp(-pointer.dy / 130, -1, 1);
+  }
+  if (keys.KeyW) p.throttle = clamp(p.throttle + dt * .8, 0, 1);
+  if (keys.KeyS) p.throttle = clamp(p.throttle - dt * .8, 0, 1);
+  const boost = (keys.ShiftLeft || keys.ShiftRight) && G.fuel > 0;
+  p.roll = lerp(p.roll, clamp(steer, -1, 1) * .85, dt * 5);
+  p.heading += clamp(steer, -1, 1) * dt * .62;
+  p.pitch = lerp(p.pitch, clamp(climb, -1, 1) * .42, dt * 4);
+  /* Energy model: dive to go fast, spend speed to climb. */
+  const dry = G.fuel <= 0;
+  let targetSpeed = dry ? 34 : 62 + p.throttle * 92 + (boost ? 34 : 0);
+  targetSpeed -= Math.sin(p.pitch) * 58;
+  p.speed = lerp(p.speed, clamp(targetSpeed, 30, 205), dt * .85);
+  const wind = WEATHERS[G.route.spec.weather].wind;
+  const vx = Math.sin(p.heading) * p.speed * .52 + wind * Math.sin(G.time * .7);
+  const vz = -Math.cos(p.heading) * p.speed * .52;
+  p.vsi = Math.sin(p.pitch) * p.speed * 5.2 - (dry ? 420 : 0);
+  p.x += vx * dt;
+  p.z += vz * dt;
+  p.y += (p.vsi / 60) * dt * 3.1;
+  p.y = Math.min(p.y, 460);
+  if (!dry) G.fuel = Math.max(0, G.fuel - dt * (boost ? 2.5 : 1.05));
+  if (G.fuel < G.maxFuel * .25 && !G.warnedFuel) {
+    G.warnedFuel = true;
+    toast("LOW FUEL - thread a ring to refuel", 2400);
+    warnTone();
+  }
+  /* chaseCamera smoothing: lag pitch and roll, never fight the pilot. */
+  G.camPitch = lerp(G.camPitch, p.pitch, dt * 5);
+  G.camRoll = lerp(G.camRoll, p.roll, dt * 5);
+
+  /* sinkClock: an isle starts sinking as you approach it. */
+  for (const isle of G.route.isles) {
+    if (isle.kind !== "ring" || isle.resolved || isle.gone) continue;
+    const d = Math.hypot(p.x - isle.x, p.z - isle.z);
+    if (!isle.started && d < 1500) {
+      isle.started = true;
+      logEvent(isle.name + " starts sinking.");
+    }
+    if (isle.started) {
+      isle.sink += isle.sinkRate * dt;
+      if (isle.sink >= isle.height + 34) {
+        isle.gone = true;
+        if (currentTarget() === isle) {
+          G.combo = 0;
+          logEvent(isle.name + " went under. Ring lost.");
+          toast(isle.name.toUpperCase() + " SANK - ring lost", 2200);
+          beep(147, .6, "triangle", .14, 73);
+          G.nextRing++;
+        }
+      }
+    }
+  }
+  const target = currentTarget();
+  if (target && target.kind === "ring" && target.started &&
+      sinkSecondsLeft(target) < 30 && G.warnedRing !== target.ringNo) {
+    G.warnedRing = target.ringNo;
+    toast(target.name.toUpperCase() + " SINKS IN 30s - PUSH OR DIVERT (X)", 2600);
+    warnTone();
+  }
+  if (target && target.kind === "ring") checkRing(target);
+  checkGround();
+  updateHud(false);
+}
+
+function checkRing(isle) {
+  const p = G.plane;
+  const dx = p.x - isle.x, dz = p.z - isle.z;
+  const dy = p.y - (isle.ringY - isle.sink * .55);
+  const dist = Math.hypot(dx, dz);
+  const ringR = isle.ringR * (G.refit.wide || 1);
+  if (dist > ringR * 2.1 || Math.abs(dy) > ringR * 2.1) return;
+  const off = Math.hypot(dx, dy);
+  if (off <= ringR) {
+    isle.resolved = true;
+    G.combo++;
+    G.ringsHit++;
+    const centreBonus = Math.round((1 - off / ringR) * 450);
+    const isleLeft = Math.round(clamp(
+      1 - isle.sink / (isle.height + 34), 0, 1) * 350);
+    const gained = 1000 + centreBonus + G.combo * 150 + isleLeft;
+    G.score += gained;
+    G.fuel = Math.min(G.maxFuel, G.fuel + 13);
+    logEvent("Threaded ring " + (isle.ringNo + 1) + " at " + isle.name +
+      " for +" + gained + ".");
+    toast("RING " + G.ringsHit + "/12  +" + gained, 1600);
+    ringChime(G.combo);
+    if (G.ringsHit === 1) unlock("First Thread");
+    if (G.combo >= 5) unlock("Combo Five");
+    if (sinkSecondsLeft(isle) < 8) unlock("Photo Finish");
+    G.nextRing++;
+  } else if (off <= ringR * 1.9 && !isle.grazed) {
+    isle.grazed = true;
+    G.score += 150;
+    G.fuel = Math.min(G.maxFuel, G.fuel + 5);
+    logEvent("Near miss at " + isle.name + " - graze +150, combo saved.");
+    toast("NEAR MISS +150 - combo saved", 1600);
+    beep(880, .25, "triangle", .12);
+    unlock("Near Miss Artist");
+  }
+}
+
+function checkGround() {
+  const p = G.plane;
+  if (p.y <= 4) {
+    endFlight("sea", "Ditched in the sea. The isles kept sinking without you.");
+    return;
+  }
+  for (const isle of G.route.isles) {
+    if (isle.gone) continue;
+    const d = Math.hypot(p.x - isle.x, p.z - isle.z);
+    const topY = isle.height - isle.sink;
+    if (d < isle.radius && p.y < topY + 3) {
+      if (isle.kind === "runway") {
+        let align = Math.abs(((p.heading - isle.heading) % TAU + TAU) % TAU);
+        if (align > Math.PI) align = TAU - align;
+        if (align < .62 && p.speed < 150) {
+          p.y = topY + 3;
+          endFlight("landed", "Down on the last isle standing.");
+        } else {
+          endFlight("runway", "Hit the runway isle too fast or across it. " +
+            "Line up with the strip and slow below 150 kt.");
+        }
+      } else {
+        endFlight("cliff", "Clipped the cliffs of " + isle.name +
+          ". Rings sit above the rooftops for a reason.");
+      }
+      return;
+    }
+  }
+  if (G.fuel <= 0 && p.y < 26) {
+    endFlight("fuel", "Ran the tank dry and glided into the swell. " +
+      "Rings refund fuel - divert costs it.");
+  }
+}
+/* ---------------- chaseCamera + renderer ---------------- */
+const canvas = $("sky");
+const ctx = canvas.getContext("2d");
+let W = 1280, H = 800, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function camera() {
+  const p = G.plane || { x: 0, y: 128, z: 260, heading: 0, pitch: 0, roll: 0 };
+  const back = G.cockpit ? 0 : 118;
+  const up = G.cockpit ? 6 : 42;
+  return {
+    x: p.x - Math.sin(p.heading) * back,
+    y: p.y + up,
+    z: p.z + Math.cos(p.heading) * back,
+    heading: p.heading,
+    pitch: G.camPitch * .72 - .06,
+    roll: G.camRoll * .45
+  };
+}
+function project(cam, x, y, z) {
+  const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
+  const sinH = Math.sin(-cam.heading), cosH = Math.cos(-cam.heading);
+  const rx = dx * cosH - dz * sinH;
+  const rz = dx * sinH + dz * cosH;
+  const depth = -rz;
+  if (depth < 8) return null;
+  const f = H * 1.05;
+  const sx = W / 2 + (rx / depth) * f;
+  const sy = H * .52 - ((dy + depth * Math.tan(cam.pitch)) / depth) * f;
+  return { x: sx, y: sy, depth, s: f / depth };
+}
+
+function drawSky(weather) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, weather.sky[0]);
+  grad.addColorStop(.62, weather.sky[1]);
+  grad.addColorStop(1, weather.sea);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  const sunX = W * weather.sun, sunY = H * .3;
+  const glow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, H * .42);
+  glow.addColorStop(0, "rgba(255,236,190,.95)");
+  glow.addColorStop(.12, "rgba(255,205,130,.55)");
+  glow.addColorStop(1, "rgba(255,205,130,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#fff3d6";
+  ctx.beginPath(); ctx.arc(sunX, sunY, 30, 0, TAU); ctx.fill();
+  /* distant archipelago silhouettes fill the horizon */
+  const rng = makeRng(4242 + G.routeIndex * 17);
+  ctx.fillStyle = "rgba(20,52,80,.5)";
+  for (let i = 0; i < 16; i++) {
+    const bx = (i / 15) * W + (rng() - .5) * 90;
+    const bw = 90 + rng() * 190, bh = 16 + rng() * 44;
+    ctx.beginPath();
+    ctx.moveTo(bx - bw / 2, H * .615);
+    ctx.lineTo(bx - bw * .22, H * .615 - bh);
+    ctx.lineTo(bx + bw * .18, H * .615 - bh * .72);
+    ctx.lineTo(bx + bw / 2, H * .615);
+    ctx.closePath(); ctx.fill();
+  }
+  /* sea with sun glitter */
+  ctx.fillStyle = weather.sea;
+  ctx.fillRect(0, H * .615, W, H * .385);
+  ctx.strokeStyle = "rgba(255,240,200,.34)";
+  ctx.lineWidth = 2;
+  const t = performance.now() / 1000;
+  for (let i = 0; i < 34; i++) {
+    const yy = H * .63 + (i / 34) * H * .35;
+    const spread = 26 + i * 7;
+    const xx = sunX + Math.sin(t * 1.4 + i * 2.7) * spread * .5;
+    ctx.beginPath();
+    ctx.moveTo(xx - spread * .4, yy);
+    ctx.lineTo(xx + spread * .4, yy);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(255,255,255,.13)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 22; i++) {
+    const yy = H * .625 + ((i * 53 + Math.floor(t * 9)) % 100) / 100 * H * .36;
+    ctx.beginPath();
+    ctx.moveTo((i * 173) % W, yy);
+    ctx.lineTo((i * 173) % W + 54, yy);
+    ctx.stroke();
+  }
+}
+
+function drawIsle(cam, isle, weather) {
+  const sinkY = isle.sink;
+  const base = project(cam, isle.x, -sinkY, isle.z);
+  if (!base || base.depth > 5200) return;
+  const top = project(cam, isle.x, isle.height - sinkY, isle.z);
+  if (!top) return;
+  const rPx = isle.radius * base.s;
+  if (rPx < 2) return;
+  const fogA = clamp(base.depth / 5200, 0, 1) * weather.fog;
+  ctx.save();
+  ctx.globalAlpha = 1 - fogA * .75;
+  /* foam ring grows as the isle goes down */
+  const sinkFrac = clamp(isle.sink / (isle.height + 34), 0, 1);
+  ctx.strokeStyle = "rgba(255,255,255," + (.35 + sinkFrac * .55) + ")";
+  ctx.lineWidth = Math.max(1.5, rPx * (.03 + sinkFrac * .05));
+  ctx.beginPath();
+  ctx.ellipse(base.x, base.y, rPx * (1.04 + sinkFrac * .22),
+    rPx * .3 * (1.04 + sinkFrac * .22), 0, 0, TAU);
+  ctx.stroke();
+  /* cliff body with a wet band climbing as it sinks */
+  const leanPx = isle.lean * rPx + sinkFrac * rPx * .16;
+  ctx.fillStyle = isle.palette[1];
+  ctx.beginPath();
+  ctx.moveTo(base.x - rPx, base.y);
+  ctx.lineTo(top.x - rPx * .78 + leanPx, top.y);
+  ctx.lineTo(top.x + rPx * .78 + leanPx, top.y);
+  ctx.lineTo(base.x + rPx, base.y);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(16,48,72,.55)";
+  const wetY = lerp(base.y, top.y, sinkFrac * .8);
+  ctx.beginPath();
+  ctx.moveTo(base.x - rPx, base.y);
+  ctx.lineTo(base.x - rPx * .9, wetY);
+  ctx.lineTo(base.x + rPx * .9, wetY);
+  ctx.lineTo(base.x + rPx, base.y);
+  ctx.closePath(); ctx.fill();
+  /* grassy top */
+  ctx.fillStyle = isle.palette[0];
+  ctx.beginPath();
+  ctx.ellipse(top.x + leanPx, top.y, rPx * .8, rPx * .24, 0, 0, TAU);
+  ctx.fill();
+  if (isle.peak) {
+    ctx.fillStyle = "rgba(90,84,96,.9)";
+    ctx.beginPath();
+    ctx.moveTo(top.x + leanPx - rPx * .3, top.y);
+    ctx.lineTo(top.x + leanPx, top.y - rPx * .52);
+    ctx.lineTo(top.x + leanPx + rPx * .3, top.y);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.moveTo(top.x + leanPx - rPx * .1, top.y - rPx * .36);
+    ctx.lineTo(top.x + leanPx, top.y - rPx * .52);
+    ctx.lineTo(top.x + leanPx + rPx * .1, top.y - rPx * .36);
+    ctx.closePath(); ctx.fill();
+  }
+  const detail = base.depth < 2600;
+  if (detail) {
+    for (const d of isle.details) {
+      const q = project(cam, isle.x + d.dx,
+        isle.height - sinkY + 1, isle.z + d.dz);
+      if (!q) continue;
+      ctx.fillStyle = d.kind === 0 ? "rgba(240,205,110,.8)" :
+        d.kind === 1 ? "rgba(120,116,110,.9)" : "rgba(240,150,190,.85)";
+      ctx.beginPath();
+      ctx.ellipse(q.x, q.y, Math.max(1.5, 7 * d.s * q.s),
+        Math.max(1, 2.4 * d.s * q.s), 0, 0, TAU);
+      ctx.fill();
+    }
+    for (const tr of isle.trees) {
+      const q = project(cam, isle.x + tr.dx,
+        isle.height - sinkY, isle.z + tr.dz);
+      if (!q) continue;
+      const s = Math.max(1.4, 11 * tr.s * q.s);
+      ctx.fillStyle = "#2e6b3e";
+      ctx.beginPath();
+      ctx.moveTo(q.x, q.y - s * 1.7);
+      ctx.lineTo(q.x - s * .55, q.y);
+      ctx.lineTo(q.x + s * .55, q.y);
+      ctx.closePath(); ctx.fill();
+    }
+    for (const hs of isle.houses) {
+      const q = project(cam, isle.x + hs.dx,
+        isle.height - sinkY, isle.z + hs.dz);
+      if (!q) continue;
+      const w = Math.max(1.6, hs.w * q.s), h = Math.max(1.6, hs.h * q.s);
+      ctx.fillStyle = "#f3e6cf";
+      ctx.fillRect(q.x - w / 2, q.y - h, w, h);
+      ctx.fillStyle = isle.palette[2];
+      ctx.beginPath();
+      ctx.moveTo(q.x - w * .62, q.y - h);
+      ctx.lineTo(q.x, q.y - h - w * .45);
+      ctx.lineTo(q.x + w * .62, q.y - h);
+      ctx.closePath(); ctx.fill();
+      if (hs.lit && weather.name === "Lantern Night") {
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(q.x - w * .16, q.y - h * .62, w * .32, h * .3);
+      }
+    }
+    for (const lm of isle.lamps) {
+      const q = project(cam, isle.x + lm.dx,
+        isle.height - sinkY + 7, isle.z + lm.dz);
+      if (!q) continue;
+      ctx.fillStyle = weather.name === "Lantern Night" ? "#ffe9a8" : "#fff6da";
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, Math.max(1, 2.2 * q.s), 0, TAU);
+      ctx.fill();
+    }
+    if (isle.lighthouse) {
+      const q = project(cam, isle.x + isle.radius * .55,
+        isle.height - sinkY, isle.z - isle.radius * .2);
+      if (q) {
+        const h = Math.max(6, 52 * q.s), w = Math.max(2.4, 9 * q.s);
+        for (let band = 0; band < 4; band++) {
+          ctx.fillStyle = band % 2 ? "#e8e2d4" : "#c94f42";
+          ctx.fillRect(q.x - w / 2, q.y - h * (band + 1) / 4, w, h / 4);
+        }
+        ctx.fillStyle = "#ffe9a8";
+        ctx.beginPath(); ctx.arc(q.x, q.y - h - 3, Math.max(2, 4 * q.s), 0, TAU); ctx.fill();
+        if (weather.name === "Lantern Night") {
+          ctx.fillStyle = "rgba(255,233,168,.2)";
+          ctx.beginPath();
+          ctx.moveTo(q.x, q.y - h);
+          ctx.lineTo(q.x + h * 3.2, q.y - h * .55);
+          ctx.lineTo(q.x + h * 3.2, q.y - h * 1.25);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+  }
+  if (isle.kind === "runway") drawRunway(cam, isle);
+  ctx.restore();
+}
+
+function drawRunway(cam, isle) {
+  const dirX = Math.sin(isle.heading), dirZ = -Math.cos(isle.heading);
+  const sideX = Math.cos(isle.heading), sideZ = Math.sin(isle.heading);
+  const y = isle.height + 1.5;
+  const corners = [[-46, -118], [46, -118], [46, 118], [-46, 118]].map(c =>
+    project(cam, isle.x + sideX * c[0] + dirX * c[1], y,
+      isle.z + sideZ * c[0] + dirZ * c[1]));
+  if (corners.some(c => !c)) return;
+  ctx.fillStyle = "#3c4652";
+  ctx.beginPath();
+  corners.forEach((c, i) => i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y));
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = Math.max(1.4, corners[0].s * 2.4);
+  ctx.setLineDash([14, 12]);
+  const a = project(cam, isle.x - dirX * 108, y, isle.z - dirZ * 108);
+  const b = project(cam, isle.x + dirX * 108, y, isle.z + dirZ * 108);
+  if (a && b) {
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (let i = -3; i <= 3; i++) {
+    const q = project(cam, isle.x + sideX * i * 13 - dirX * 112, y,
+      isle.z + sideZ * i * 13 - dirZ * 112);
+    if (!q) continue;
+    ctx.fillStyle = "#7dff9a";
+    ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.6, 3 * q.s), 0, TAU); ctx.fill();
+  }
+}
+
+function drawRing(cam, isle, isTarget) {
+  if (isle.resolved || isle.gone) return;
+  const y = isle.ringY - isle.sink * .55;
+  const c = project(cam, isle.x, y, isle.z);
+  if (!c || c.depth > 5200) return;
+  const r = isle.ringR * (G.refit.wide || 1) * c.s;
+  if (r < 2) return;
+  const left = sinkSecondsLeft(isle);
+  const colour = !isTarget ? "rgba(255,220,150,.5)" :
+    left < 30 ? "#ff5a4a" : left < 60 ? "#ff9a3d" : "#ffd166";
+  const pulse = 1 + Math.sin(performance.now() / (left < 30 ? 130 : 340)) * .045;
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = Math.max(2.4, r * .11);
+  ctx.beginPath();
+  ctx.ellipse(c.x, c.y, r * pulse, r * pulse * .94, 0, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.75)";
+  ctx.lineWidth = Math.max(1, r * .035);
+  ctx.beginPath();
+  ctx.ellipse(c.x, c.y, r * pulse * .9, r * pulse * .85, 0, 0, TAU);
+  ctx.stroke();
+  if (isTarget && left < 30) {
+    ctx.strokeStyle = "rgba(255,90,74,.45)";
+    ctx.lineWidth = 2;
+    const rr = r * (1.25 + (performance.now() % 900) / 900 * .8);
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, rr, rr * .94, 0, 0, TAU); ctx.stroke();
+  }
+  /* warning label */
+  if (isTarget || c.depth < 1700) {
+    const label = isTarget && isle.started ?
+      "SINKING " + Math.ceil(left) + "s" : isle.name;
+    ctx.font = "800 " + clamp(13 * c.s * 2.2, 11, 21) + "px system-ui";
+    const w = ctx.measureText(label).width + 18;
+    const lx = clamp(c.x - w / 2, 8, W - w - 8);
+    const ly = c.y - r - 34;
+    ctx.fillStyle = isTarget && left < 30 ? "rgba(190,40,30,.88)" :
+      "rgba(6,24,43,.78)";
+    ctx.beginPath();
+    ctx.roundRect(lx, ly, w, 25, 12);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.fillText(label, lx + w / 2, ly + 17);
+    ctx.textAlign = "left";
+  }
+}
+
+function drawPlane() {
+  if (G.cockpit) {
+    ctx.fillStyle = "rgba(10,22,38,.92)";
+    ctx.beginPath();
+    ctx.moveTo(0, H); ctx.lineTo(0, H * .8);
+    ctx.quadraticCurveTo(W * .5, H * .66, W, H * .8);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,227,163,.85)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(W * .5 - 34, H * .52); ctx.lineTo(W * .5 - 12, H * .52);
+    ctx.moveTo(W * .5 + 12, H * .52); ctx.lineTo(W * .5 + 34, H * .52);
+    ctx.moveTo(W * .5, H * .52 - 12); ctx.lineTo(W * .5, H * .52 + 12);
+    ctx.stroke();
+    return;
+  }
+  const p = G.plane;
+  const cx = W / 2, cy = H * .68;
+  const scale = clamp(W / 1280, .55, 1.15);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-G.camRoll * .55);
+  ctx.scale(scale, scale);
+  /* wingtip trails */
+  ctx.strokeStyle = "rgba(255,255,255,.5)";
+  ctx.lineWidth = 3;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 148, 16);
+    ctx.quadraticCurveTo(side * 196, 66, side * 238, 150);
+    ctx.stroke();
+  }
+  /* wings */
+  const wing = ctx.createLinearGradient(-160, 0, 160, 0);
+  wing.addColorStop(0, "#e8763a"); wing.addColorStop(.5, "#ffb054");
+  wing.addColorStop(1, "#e8763a");
+  ctx.fillStyle = wing;
+  ctx.beginPath();
+  ctx.moveTo(-158, 22); ctx.lineTo(-34, -6); ctx.lineTo(34, -6);
+  ctx.lineTo(158, 22); ctx.lineTo(146, 40); ctx.lineTo(-146, 40);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fff3d6";
+  ctx.fillRect(-158, 20, 26, 8); ctx.fillRect(132, 20, 26, 8);
+  /* fuselage + tail */
+  ctx.fillStyle = "#f6ead2";
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 27, 58, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#e8763a";
+  ctx.beginPath();
+  ctx.moveTo(-52, 58); ctx.lineTo(0, 40); ctx.lineTo(52, 58);
+  ctx.lineTo(44, 70); ctx.lineTo(-44, 70);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-7, 34); ctx.lineTo(0, 2); ctx.lineTo(7, 34);
+  ctx.closePath(); ctx.fill();
+  /* canopy */
+  const glass = ctx.createLinearGradient(0, -44, 0, 8);
+  glass.addColorStop(0, "#bfe9ff"); glass.addColorStop(1, "#2b6f9e");
+  ctx.fillStyle = glass;
+  ctx.beginPath(); ctx.ellipse(0, -20, 17, 27, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.beginPath(); ctx.ellipse(-6, -31, 5, 11, -.4, 0, TAU); ctx.fill();
+  /* propeller blur */
+  ctx.strokeStyle = "rgba(255,255,255,.4)";
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(0, -52, 44, 9, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+  void p;
+}
+
+function drawGuide(cam) {
+  const target = currentTarget();
+  if (!target || G.mode !== "fly") return;
+  const ty = target.kind === "ring" ? target.ringY - target.sink * .55 :
+    target.height + 26;
+  const from = { x: G.plane.x, y: G.plane.y, z: G.plane.z };
+  ctx.fillStyle = target.kind === "ring" ? "rgba(255,209,102,.9)" :
+    "rgba(125,255,154,.9)";
+  for (let i = 1; i <= 5; i++) {
+    const t = i / 7;
+    const q = project(cam, lerp(from.x, target.x, t),
+      lerp(from.y, ty, t), lerp(from.z, target.z, t));
+    if (!q) continue;
+    const s = clamp(9 * q.s, 3, 15);
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    ctx.rotate(Math.PI / 4);
+    ctx.globalAlpha = .95 - t * .55;
+    ctx.fillRect(-s / 2, -s / 2, s, s);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawCloudsBoatsBirds(cam, weather) {
+  const t = performance.now() / 1000;
+  for (const b of G.route.boats) {
+    const q = project(cam, b.x, 0, b.z);
+    if (!q || q.depth > 4200) continue;
+    const s = Math.max(2, 26 * q.s);
+    ctx.strokeStyle = "rgba(255,255,255,.45)";
+    ctx.lineWidth = Math.max(1, s * .08);
+    ctx.beginPath();
+    ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - s, q.y + s * .34);
+    ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + s, q.y + s * .34);
+    ctx.stroke();
+    ctx.fillStyle = "#f3e6cf";
+    ctx.beginPath();
+    ctx.moveTo(q.x - s * .55, q.y); ctx.lineTo(q.x + s * .55, q.y);
+    ctx.lineTo(q.x + s * .3, q.y + s * .3); ctx.lineTo(q.x - s * .3, q.y + s * .3);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.moveTo(q.x, q.y - s * 1.15); ctx.lineTo(q.x, q.y);
+    ctx.lineTo(q.x + s * .62, q.y);
+    ctx.closePath(); ctx.fill();
+  }
+  for (const bd of G.route.birds) {
+    const bx = bd.x + Math.sin(t * .4 + bd.ph) * 60;
+    const q = project(cam, bx, bd.y + Math.sin(t * 2 + bd.ph) * 5, bd.z);
+    if (!q || q.depth > 3200) continue;
+    const s = clamp(13 * q.s, 2, 17);
+    const flap = Math.sin(t * 9 + bd.ph) * s * .55;
+    ctx.strokeStyle = "rgba(24,42,60,.85)";
+    ctx.lineWidth = Math.max(1.2, s * .16);
+    ctx.beginPath();
+    ctx.moveTo(q.x - s, q.y - flap);
+    ctx.quadraticCurveTo(q.x, q.y + s * .3, q.x + s, q.y - flap);
+    ctx.stroke();
+  }
+  for (const cl of G.route.clouds) {
+    const q = project(cam, cl.x + Math.sin(t * .05 + cl.z) * 30, cl.y, cl.z);
+    if (!q || q.depth > 5600) continue;
+    const s = cl.s * q.s * .72;
+    if (s < 4) continue;
+    ctx.fillStyle = weather.name === "Lantern Night" ?
+      "rgba(180,200,230,.34)" : "rgba(255,255,255,.78)";
+    for (const puff of [[0, 0, 1], [-.55, .14, .68], [.55, .12, .74], [.1, -.22, .6]]) {
+      ctx.beginPath();
+      ctx.ellipse(q.x + puff[0] * s, q.y + puff[1] * s * .4,
+        s * puff[2], s * puff[2] * .34, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  if (weather.name === "Storm Front") {
+    ctx.strokeStyle = "rgba(210,230,245,.5)";
+    ctx.lineWidth = 1.4;
+    const rng = makeRng(Math.floor(t * 14));
+    ctx.beginPath();
+    for (let i = 0; i < 130; i++) {
+      const rx = rng() * W, ry = rng() * H;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 7, ry + 24);
+    }
+    ctx.stroke();
+  }
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!G.route) {
+    G.route = buildRoute(G.routeIndex);
+    G.plane = { x: 0, y: 128, z: 260, heading: 0, pitch: 0, roll: 0,
+      speed: 118, throttle: .72, vsi: 0 };
+  }
+  const weather = WEATHERS[G.route.spec.weather];
+  drawSky(weather);
+  const cam = camera();
+  const sorted = [...G.route.isles].sort((a, b) =>
+    Math.hypot(b.x - cam.x, b.z - cam.z) -
+    Math.hypot(a.x - cam.x, a.z - cam.z));
+  for (const isle of sorted) if (!isle.gone) drawIsle(cam, isle, weather);
+  drawCloudsBoatsBirds(cam, weather);
+  const target = currentTarget();
+  for (const isle of ringIsles()) drawRing(cam, isle, isle === target);
+  drawGuide(cam);
+  if (G.mode === "fly" || G.mode === "report") drawPlane();
+  if (weather.fog > .3) {
+    ctx.fillStyle = "rgba(200,216,222," + (weather.fog - .3) * .5 + ")";
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+/* ---------------- HUD, atlas, report ---------------- */
+let hudTimer = 0;
+function updateHud(force) {
+  const now = performance.now();
+  if (!force && now - hudTimer < 100) return;
+  hudTimer = now;
+  if (!G.plane || !G.route) return;
+  const p = G.plane;
+  $("score").textContent = fmtNum(G.score);
+  $("rings").textContent = G.ringsHit + " / 12";
+  $("combo").textContent = "x" + G.combo;
+  $("fuel").textContent = Math.round(G.fuel);
+  $("clock").textContent = fmtTime(G.time) + " / " + fmtTime(G.route.par);
+  $("gAlt").textContent = Math.round(p.y * 9);
+  $("gSpd").textContent = Math.round(p.speed);
+  const hdg = ((p.heading * 180 / Math.PI) % 360 + 360) % 360;
+  $("gHdg").textContent = String(Math.round(hdg)).padStart(3, "0");
+  $("gVsi").textContent = Math.round(p.vsi);
+  const target = currentTarget();
+  if (target && target.kind === "ring") {
+    const left = sinkSecondsLeft(target);
+    $("sinkTime").textContent = target.started ? Math.ceil(left) + "s" : "ready";
+    $("sinkName").textContent = target.name + " - ring " + (target.ringNo + 1);
+    $("sinkDial").classList.toggle("danger", target.started && left < 30);
+    const d = Math.round(Math.hypot(p.x - target.x, p.z - target.z));
+    $("nextInfo").textContent = d + " m";
+  } else if (target) {
+    $("sinkTime").textContent = "LAND";
+    $("sinkName").textContent = "Runway isle - last one standing";
+    $("sinkDial").classList.remove("danger");
+    $("nextInfo").textContent =
+      Math.round(Math.hypot(p.x - target.x, p.z - target.z)) + " m";
+  }
+  $("divertBtn").style.display = canDivert() ? "block" : "none";
+  drawMap();
+}
+function drawMap() {
+  const map = $("map");
+  const m = map.getContext("2d");
+  m.clearRect(0, 0, map.width, map.height);
+  if (!G.route) return;
+  const pts = G.route.isles.filter(o => o.kind !== "decoy");
+  const xs = pts.map(o => o.x), zs = pts.map(o => o.z);
+  const minX = Math.min(...xs) - 200, maxX = Math.max(...xs) + 200;
+  const minZ = Math.min(...zs) - 200, maxZ = Math.max(...zs) + 200;
+  const px = x => 14 + (x - minX) / (maxX - minX) * (map.width - 28);
+  const pz = z => 12 + (z - minZ) / (maxZ - minZ) * (map.height - 24);
+  m.strokeStyle = "rgba(255,227,163,.75)";
+  m.lineWidth = 2.4;
+  m.setLineDash([6, 5]);
+  m.beginPath();
+  pts.forEach((o, i) => i ? m.lineTo(px(o.x), pz(o.z)) : m.moveTo(px(o.x), pz(o.z)));
+  m.stroke();
+  m.setLineDash([]);
+  for (const o of G.route.isles) {
+    m.fillStyle = o.gone ? "rgba(120,140,160,.5)" :
+      o.kind === "runway" ? "#7dff9a" :
+      o.resolved ? "#ffd166" : o.kind === "decoy" ? "rgba(255,255,255,.4)" : "#ffb054";
+    m.beginPath();
+    m.arc(px(o.x), pz(o.z), o.kind === "decoy" ? 4 : 7, 0, TAU);
+    m.fill();
+  }
+  if (G.plane) {
+    m.save();
+    m.translate(px(G.plane.x), pz(G.plane.z));
+    m.rotate(G.plane.heading);
+    m.fillStyle = "#fff";
+    m.beginPath();
+    m.moveTo(0, -11); m.lineTo(7, 9); m.lineTo(-7, 9);
+    m.closePath(); m.fill();
+    m.restore();
+  }
+}
+
+function showMenu() {
+  G.mode = "menu";
+  G.route = buildRoute(G.routeIndex);
+  G.plane = { x: 0, y: 128, z: 260, heading: 0, pitch: 0, roll: 0,
+    speed: 118, throttle: .72, vsi: 0 };
+  document.body.classList.add("menu");
+  $("menu").style.display = "flex";
+  $("report").style.display = "none";
+  $("subtitle").textContent = "push or divert? every island is sinking";
+  $("menuTitle").textContent = gameTitle();
+  const atlas = $("atlas");
+  atlas.innerHTML = "";
+  const today = dailyRouteIndex();
+  for (let i = 0; i < 144; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell" + (save.landed[i] ? " done" : "") +
+      (i === today ? " today" : "");
+    cell.title = routeLabel(i) + (save.medals[i] ? " - " + save.medals[i] : "");
+    cell.style.cursor = "pointer";
+    cell.onclick = () => { G.routeIndex = i; showMenu(); };
+    atlas.appendChild(cell);
+  }
+  const refits = $("refits");
+  refits.innerHTML = "";
+  for (const r of REFITS) {
+    const el = document.createElement("div");
+    el.className = "refit" + (G.refit.id === r.id ? " sel" : "");
+    el.innerHTML = "<b>" + r.name + "</b>" + r.desc;
+    el.onclick = () => {
+      G.refit = r; save.refit = r.id; persist(); showMenu();
+    };
+    refits.appendChild(el);
+  }
+  const a = auditCounts();
+  $("routeInfo").innerHTML =
+    "<b>" + routeLabel(G.routeIndex) + "</b><br>" +
+    "Route " + (G.routeIndex + 1) + " of 144 - par " +
+    fmtTime(G.route.par) + " - 12 rings<br>" +
+    fmtNum(a.units) + " procedural units across the atlas: " +
+    fmtNum(a.islands) + " islands, " + fmtNum(a.houses) + " houses, " +
+    fmtNum(a.trees) + " trees, " + fmtNum(a.lamps) + " lamps.";
+  const landedCount = Object.keys(save.landed).length;
+  const achCount = Object.keys(save.achievements).length;
+  $("progressInfo").textContent =
+    "Landed " + landedCount + "/144 routes - achievements " + achCount +
+    "/10 - best score " + fmtNum(save.best) +
+    " - daily route is outlined in orange.";
+  updateHud(true);
+}
+
+function showReport() {
+  const r = G.result;
+  $("report").style.display = "flex";
+  $("divertBtn").style.display = "none";
+  const medalText = r.medal ? " - " + r.medal.toUpperCase() + " medal" : "";
+  $("reportSub").textContent =
+    (r.kind === "landed" ? "You landed. " : r.detail + " ") +
+    "Score " + fmtNum(G.score) + " - rings " + G.ringsHit + "/12 - time " +
+    fmtTime(G.time) + " (par " + fmtTime(G.route.par) + ")" + medalText;
+  const grades = $("grades");
+  grades.innerHTML = "";
+  const rows = r.grades || [
+    { label: "Touchdown speed", value: "-", grade: "-" },
+    { label: "Alignment", value: "-", grade: "-" },
+    { label: "Centreline", value: "-", grade: "-" },
+    { label: "Sink rate", value: "-", grade: "-" }
+  ];
+  for (const g of rows) {
+    const el = document.createElement("div");
+    el.className = "grade";
+    el.innerHTML = "<div class='lab'>" + g.label + "</div>" +
+      "<div class='g'>" + g.grade + "</div><div>" + g.value + "</div>";
+    grades.appendChild(el);
+  }
+  $("timeline").innerHTML = G.recorder.map(e =>
+    "<div><b>" + fmtTime(e.t) + "</b>  " + e.text + "</div>").join("");
+}
+
+/* ---------------- input ---------------- */
+window.addEventListener("keydown", e => {
+  keys[e.code] = true;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+    e.preventDefault();
+  }
+  if (e.code === "KeyX") divert();
+  if (e.code === "KeyC" && G.mode === "fly") {
+    G.cockpit = !G.cockpit;
+    toast(G.cockpit ? "COCKPIT VIEW" : "CHASE VIEW", 1200);
+  }
+  if (e.code === "KeyP" && G.mode === "fly") {
+    G.paused = !G.paused;
+    $("paused").style.display = G.paused ? "flex" : "none";
+  }
+  if (e.code === "KeyM") {
+    muted = !muted;
+    toast(muted ? "MUTED" : "SOUND ON", 1200);
+  }
+  if (e.code === "Enter" && G.mode === "menu") startFlight(G.routeIndex);
+});
+window.addEventListener("keyup", e => { keys[e.code] = false; });
+canvas.addEventListener("pointerdown", e => {
+  pointer.active = true; pointer.moved = false;
+  pointer.x = e.clientX; pointer.y = e.clientY;
+  pointer.dx = 0; pointer.dy = 0;
+});
+canvas.addEventListener("pointermove", e => {
+  if (!pointer.active) return;
+  pointer.dx = e.clientX - pointer.x;
+  pointer.dy = e.clientY - pointer.y;
+  if (Math.abs(pointer.dx) + Math.abs(pointer.dy) > 6) pointer.moved = true;
+});
+function endPointer() {
+  pointer.active = false; pointer.dx = 0; pointer.dy = 0; pointer.moved = false;
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+$("divertBtn").onclick = () => divert();
+$("flyBtn").onclick = () => startFlight(G.routeIndex);
+$("dailyBtn").onclick = () => startFlight(dailyRouteIndex());
+$("nextBtn").onclick = () => { G.routeIndex = (G.routeIndex + 1) % 144; showMenu(); };
+$("againBtn").onclick = () => startFlight(G.routeIndex);
+$("menuBtn").onclick = () => showMenu();
+
+/* ---------------- deterministic screenshot states ---------------- */
+function applyShot(name) {
+  G.shot = name;
+  if (name === "atlas") {
+    G.routeIndex = 5;
+    save.landed = {}; save.medals = {};
+    for (let i = 0; i < 144; i += 7) save.landed[i] = true;
+    showMenu();
+    return;
+  }
+  if (name === "dusk") G.routeIndex = 4;       /* Ember Coast, Ember Dusk */
+  else if (name === "report") G.routeIndex = 5;
+  else G.routeIndex = 2;                        /* Ember Coast, High Noon */
+  startFlight(G.routeIndex);
+  const rings = ringIsles();
+  if (name === "report") {
+    G.ringsHit = 11; G.nextRing = 12; G.combo = 8;
+    G.score = 18450; G.time = G.route.par - 12; G.fuel = 41;
+    rings.forEach((r, i) => { r.resolved = i < 11; r.started = true; });
+    G.recorder = [
+      { t: 0, text: "Takeoff from the start isle, Extra Tank fitted." },
+      { t: 21, text: "Threaded ring 1 at Tern Isle for +1680." },
+      { t: 58, text: "Near miss at Brine Isle - graze +150, combo saved." },
+      { t: 96, text: "Diverted past Copper Isle with 24s left. Combo kept." },
+      { t: 141, text: "Threaded ring 11 at Lantern Isle for +2140." },
+      { t: G.time, text: "Landed on the runway isle. Fuel bonus +369." }
+    ];
+    const runway = G.route.isles.find(o => o.kind === "runway");
+    G.plane.x = runway.x; G.plane.z = runway.z + 420;
+    G.plane.y = runway.height + 60; G.plane.heading = runway.heading;
+    G.plane.speed = 76; G.plane.vsi = -240;
+    G.result = { kind: "landed", detail: "", medal: "gold",
+      grades: gradeLanding(76, 4, 9, 240) };
+    G.mode = "report"; G.over = true;
+    showReport();
+    updateHud(true);
+    return;
+  }
+  /* cover / dusk: mid-flight, next isle sinking, ring ahead */
+  const target = name === "dusk" ? rings[5] : rings[2];
+  G.nextRing = target.ringNo;
+  G.ringsHit = target.ringNo;
+  G.combo = Math.min(6, target.ringNo + 2);
+  G.score = 4200 + target.ringNo * 1650;
+  G.time = 38 + target.ringNo * 19;
+  G.fuel = 74;
+  rings.forEach((r, i) => {
+    r.resolved = i < target.ringNo;
+    if (i <= target.ringNo) r.started = true;
+  });
+  const wantLeft = name === "dusk" ? 52 : 38;
+  target.sink = target.height + 34 - wantLeft * target.sinkRate;
+  G.plane.x = target.x - Math.sin(.12) * 430;
+  G.plane.z = target.z + 430;
+  G.plane.y = target.ringY - target.sink * .55 - 44;
+  G.plane.heading = .12;
+  G.plane.speed = 132;
+  G.plane.vsi = 180;
+  updateHud(true);
+}
+
+/* ---------------- self-test (?test=1) ---------------- */
+function runTests() {
+  const out = [];
+  const ok = (name, cond) => out.push((cond ? "PASS " : "FAIL ") + name);
+  const a = auditCounts();
+  ok("audit routes=144", a.routes === 144);
+  ok("audit rings=1728", a.rings === 1728);
+  ok("audit islands=2304", a.islands === 2304);
+  ok("audit units counted", a.units > 60000);
+  const r1 = buildRoute(7), r2 = buildRoute(7);
+  ok("route deterministic", r1.isles[5].x === r2.isles[5].x &&
+    r1.counts.houses === r2.counts.houses);
+  ok("route has 16 isles 12 rings", r1.isles.length === 16 &&
+    r1.isles.filter(o => o.kind === "ring").length === 12);
+  ok("par reachable", r1.par >= 80 && r1.par <= 190);
+  ok("title carries units", gameTitle().includes(fmtNum(a.units)));
+  ok("daily route stable", dailyRouteIndex(new Date(2026, 11, 19)) ===
+    dailyRouteIndex(new Date(2026, 11, 19)));
+  startFlight(2);
+  const rings = ringIsles();
+  ok("runway never sinks", (() => {
+    const rw = G.route.isles.find(o => o.kind === "runway");
+    return rw.sinkRate === 0 && rw.sink === 0;
+  })());
+  ok("sink ramp escalates", rings[11].sinkRate / (rings[11].height + 34) >
+    rings[0].sinkRate / (rings[0].height + 34));
+  /* thread a ring */
+  const t0 = rings[0];
+  t0.started = true;
+  G.plane.x = t0.x; G.plane.z = t0.z;
+  G.plane.y = t0.ringY;
+  const before = G.score;
+  checkRing(t0);
+  ok("ring threading scores", G.score > before && G.ringsHit === 1);
+  /* near miss graze */
+  const t1 = rings[1];
+  t1.started = true;
+  G.plane.x = t1.x + t1.ringR * 1.5; G.plane.z = t1.z;
+  G.plane.y = t1.ringY;
+  const comboBefore = G.combo;
+  checkRing(t1);
+  ok("near miss graze +150 keeps combo", G.combo === comboBefore &&
+    t1.grazed === true);
+  /* divert only inside 30s */
+  G.nextRing = 1;
+  t1.sink = t1.height + 34 - 40 * t1.sinkRate;
+  ok("divert locked above 30s", canDivert() === false);
+  t1.sink = t1.height + 34 - 20 * t1.sinkRate;
+  const combo2 = G.combo;
+  ok("divert fires under 30s", divert() === true && G.combo === combo2);
+  /* island sinking loses the ring */
+  const t2 = rings[3];
+  G.nextRing = 3;
+  t2.started = true;
+  t2.sink = t2.height + 34 - t2.sinkRate * .01;
+  G.plane.x = t2.x + 900; G.plane.z = t2.z + 900; G.plane.y = 300;
+  step(.05);
+  ok("sunk isle loses ring", t2.gone === true && G.nextRing === 4);
+  /* refits really apply */
+  G.refit = REFITS[0]; startFlight(2);
+  ok("extra tank fuel", G.maxFuel === 118 && G.fuel === 118);
+  G.fuel = 118;
+  const rt = ringIsles()[0];
+  rt.started = true;
+  G.plane.x = rt.x; G.plane.z = rt.z; G.plane.y = rt.ringY;
+  checkRing(rt);
+  ok("extra tank refund capped at max", G.fuel <= 118 && G.fuel > 100);
+  G.refit = REFITS[2]; startFlight(2);
+  const slowRate = ringIsles()[0].sinkRate;
+  G.refit = REFITS[0]; startFlight(2);
+  ok("slow sink refit slows sinking", slowRate < ringIsles()[0].sinkRate);
+  /* dry tank glides down and ends */
+  startFlight(2);
+  G.fuel = 0; G.plane.y = 60; G.plane.pitch = .4;
+  for (let i = 0; i < 400 && !G.over; i++) step(.05);
+  ok("dry tank glide ends flight", G.over === true);
+  /* landing grades + medals */
+  ok("landing grade S", gradeLanding(70, 3, 8, 200).every(g => g.grade === "S"));
+  ok("landing grade sloppy drops", gradeLanding(140, 40, 90, 1400)
+    .every(g => g.grade === "C"));
+  ok("medal thresholds", medalFor(11, 100, 120, true) === "gold" &&
+    medalFor(8, 140, 120, true) === "silver" &&
+    medalFor(3, 300, 120, true) === "bronze" &&
+    medalFor(12, 90, 120, false) === null);
+  /* runway landing ends the flight */
+  startFlight(2);
+  const rw = G.route.isles.find(o => o.kind === "runway");
+  G.nextRing = 12;
+  G.plane.x = rw.x; G.plane.z = rw.z; G.plane.y = rw.height + 2;
+  G.plane.heading = rw.heading; G.plane.speed = 80; G.plane.vsi = -200;
+  checkGround();
+  ok("runway landing completes", G.over === true &&
+    G.result.kind === "landed" && G.result.grades.length === 4);
+  /* sea crash */
+  startFlight(2);
+  G.plane.y = 2;
+  checkGround();
+  ok("sea crash ends flight", G.over === true && G.result.kind === "sea");
+  /* touch steering */
+  startFlight(2);
+  pointer.active = true; pointer.moved = true;
+  pointer.dx = 120; pointer.dy = -60;
+  const h0 = G.plane.heading;
+  step(.1);
+  ok("touch drag steers", G.plane.heading > h0);
+  endPointer();
+  const h1 = G.plane.heading;
+  step(.1);
+  ok("touch release stops turn", Math.abs(G.plane.heading - h1) < .001);
+  /* takeoff click does not steer */
+  startFlight(2);
+  ok("takeoff pointer reset", pointer.active === false);
+  /* camera smoothing lags roll */
+  startFlight(2);
+  G.plane.roll = .8; G.camRoll = 0;
+  step(.016);
+  ok("camera roll smoothing", G.camRoll > 0 && G.camRoll < .8);
+  /* 30s warning fires once */
+  startFlight(2);
+  const wt = ringIsles()[0];
+  wt.started = true;
+  wt.sink = wt.height + 34 - 25 * wt.sinkRate;
+  G.plane.x = wt.x + 1200; G.plane.z = wt.z; G.plane.y = 320;
+  step(.016); step(.016);
+  ok("30s warning once", G.warnedRing === 0);
+  const passed = out.filter(l => l.startsWith("PASS")).length;
+  document.title = "TESTS " + passed + "/" + out.length;
+  const pre = document.createElement("pre");
+  pre.id = "testout";
+  pre.style.cssText = "position:fixed;inset:0;background:#06182b;color:#cfe;" +
+    "padding:24px;font-size:15px;overflow:auto;z-index:99";
+  pre.textContent = "TESTS " + passed + "/" + out.length + "\n" +
+    "audit " + JSON.stringify(a) + "\n" + out.join("\n");
+  document.body.appendChild(pre);
+  return out;
+}
+
+/* ---------------- boot + main loop ---------------- */
+const params = new URLSearchParams(location.search);
+if (params.get("test")) {
+  runTests();
+} else if (params.get("shot")) {
+  applyShot(params.get("shot"));
+} else {
+  showMenu();
+}
+let lastT = performance.now();
+function frame(now) {
+  const dt = clamp((now - lastT) / 1000, 0, .05);
+  lastT = now;
+  if (!params.get("test")) {
+    step(dt);
+    render();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
