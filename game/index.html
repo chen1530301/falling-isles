@@ -40,20 +40,20 @@
     font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
   #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:7;
     background:linear-gradient(180deg,rgba(4,18,36,.18),rgba(4,18,36,.55))}
-  #card{width:min(1060px,94vw);max-height:94vh;overflow:auto;padding:24px 28px;border-radius:24px;
+  #card{width:min(1060px,94vw);max-height:96vh;overflow:auto;padding:17px 28px;border-radius:24px;
     background:rgba(6,24,43,.86);border:1px solid rgba(255,255,255,.32);
     box-shadow:0 24px 70px rgba(0,0,0,.5)}
-  #card h1{font-size:46px;letter-spacing:.12em;color:#ffe3a3;text-align:center}
+  #card h1{font-size:40px;letter-spacing:.12em;color:#ffe3a3;text-align:center}
   #card .sub{text-align:center;font-size:16px;margin:5px 0 13px}
   #card .hook{text-align:center;font-size:19px;font-weight:700;color:#ffd9a0}
-  #atlas{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin:14px 0}
+  #atlas{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin:10px 0}
   .cell{aspect-ratio:1;border-radius:3px;background:rgba(255,255,255,.16);position:relative}
   .cell.done{background:#ffd166}
   .cell.today{outline:2px solid #ff7847}
   .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;font-size:13.5px;line-height:1.5}
   .cols h3{color:#ffe3a3;letter-spacing:.12em;font-size:12px;margin-bottom:5px}
-  #refits{display:flex;gap:9px;margin:13px 0}
-  .refit{flex:1;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.35);
+  #refits{display:flex;gap:9px;margin:13px 0;flex-wrap:wrap}
+  .refit{flex:1 1 30%;padding:7px;border-radius:14px;border:1px solid rgba(255,255,255,.35);
     background:rgba(255,255,255,.07);cursor:pointer;text-align:center}
   .refit.sel{background:rgba(255,209,102,.24);border-color:#ffd166}
   .refit b{display:block;font-size:15px}
@@ -179,7 +179,7 @@
    FALLING ISLES - a sinking-archipelago flight game.
    Systems: routeForge (144 seeded routes), sinkClock (escalating
    island timers), divertCall (push-or-divert decision), refitBay
-   (3 pre-flight refits), landingGrader (S/A/B/C touchdown),
+   (6 pre-flight refits), landingGrader (S/A/B/C touchdown),
    flightRecorder (WHAT HAPPENED report), chaseCamera, atlas.
    ============================================================ */
 const $ = id => document.getElementById(id);
@@ -231,12 +231,16 @@ const ISLE_NAMES = [
 const REFITS = [
   { id: "tank", name: "Extra Tank", desc: "+18 fuel", fuel: 18 },
   { id: "wide", name: "Wide Rings", desc: "rings +15% wide", wide: 1.15 },
-  { id: "slow", name: "Slow Sink", desc: "isles sink 12% slower", slow: .88 }
+  { id: "slow", name: "Slow Sink", desc: "isles sink 12% slower", slow: .88 },
+  { id: "trim", name: "Tailwind Trim", desc: "+12% cruise speed", speedMul: 1.12 },
+  { id: "saver", name: "Fuel Saver", desc: "burn 30% less fuel", burnMul: .7 },
+  { id: "magnet", name: "Graze Magnet", desc: "near miss +300", graze: 300 }
 ];
 const ACHIEVEMENTS = [
   "First Thread", "Combo Five", "Near Miss Artist", "Cool Divert",
   "Photo Finish", "Full House", "Greased Landing", "Storm Rider",
-  "Night Owl", "Atlas Walker"
+  "Night Owl", "Atlas Walker", "Combo Eight", "Gold Medalist",
+  "Second Thoughts", "Speed Demon", "Daily Pilot", "Last Drop"
 ];
 
 function routeSpec(index) {
@@ -377,7 +381,7 @@ function auditCounts() {
 function gameTitle() {
   const a = auditCounts();
   return "FALLING ISLES: push or divert? every island is sinking - " +
-    "144 routes, 12 rings, 10 achievements, 3 refits, graded landing, " +
+    "144 routes, 12 rings, 16 achievements, 6 refits, graded landing, " +
     "flight recorder, par-time medals, daily route, " +
     fmtNum(a.units) + " procedural units";
 }
@@ -428,7 +432,7 @@ const G = {
   refit: REFITS.find(r => r.id === save.refit) || REFITS[0],
   plane: null, score: 0, combo: 0, ringsHit: 0, nextRing: 0,
   fuel: 100, maxFuel: 100, time: 0, cockpit: false, paused: false,
-  recorder: [], warnedRing: -1, warnedFuel: false, over: false,
+  recorder: [], warnedRing: -1, warnedFuel: false, over: false, diverts: 0,
   camPitch: 0, camRoll: 0, shake: 0, result: null, shot: null
 };
 function logEvent(text) {
@@ -468,7 +472,7 @@ function startFlight(routeIndex) {
     speed: 118, throttle: .72, vsi: 0 };
   G.score = 0; G.combo = 0; G.ringsHit = 0; G.nextRing = 0;
   G.time = 0; G.over = false; G.paused = false; G.result = null;
-  G.recorder = []; G.warnedRing = -1; G.warnedFuel = false;
+  G.recorder = []; G.warnedRing = -1; G.warnedFuel = false; G.diverts = 0;
   G.camPitch = 0; G.camRoll = 0;
   pointer.active = false; pointer.dx = 0; pointer.dy = 0;
   G.mode = "fly";
@@ -482,6 +486,7 @@ function startFlight(routeIndex) {
   logEvent("Takeoff from the start isle, " + G.refit.name + " fitted.");
   if (G.route.spec.weather === 4) unlock("Storm Rider");
   if (G.route.spec.weather === 3) unlock("Night Owl");
+  if (G.routeIndex === dailyRouteIndex()) unlock("Daily Pilot");
   updateHud(true);
 }
 function ringIsles() { return G.route.isles.filter(o => o.kind === "ring"); }
@@ -513,6 +518,8 @@ function divert() {
   toast("DIVERTED - combo kept, -400", 2000);
   beep(330, .3, "triangle", .13, 220);
   unlock("Cool Divert");
+  G.diverts++;
+  if (G.diverts >= 2) unlock("Second Thoughts");
   G.nextRing++;
   updateHud(true);
   return true;
@@ -564,6 +571,8 @@ function endFlight(kind, detail) {
         rank[medal] > rank[save.medals[G.routeIndex]]) {
       save.medals[G.routeIndex] = medal;
     }
+    if (medal === "gold") unlock("Gold Medalist");
+    if (G.fuel < 10) unlock("Last Drop");
     if (G.ringsHit >= 12) unlock("Full House");
     if (grades.every(g => g.grade === "S")) unlock("Greased Landing");
     if (Object.keys(save.landed).length >= 12) unlock("Atlas Walker");
@@ -603,7 +612,8 @@ function step(dt) {
   p.pitch = lerp(p.pitch, clamp(climb, -1, 1) * .42, dt * 4);
   /* Energy model: dive to go fast, spend speed to climb. */
   const dry = G.fuel <= 0;
-  let targetSpeed = dry ? 34 : 62 + p.throttle * 92 + (boost ? 34 : 0);
+  let targetSpeed = dry ? 34 :
+    (62 + p.throttle * 92 + (boost ? 34 : 0)) * (G.refit.speedMul || 1);
   targetSpeed -= Math.sin(p.pitch) * 58;
   p.speed = lerp(p.speed, clamp(targetSpeed, 30, 205), dt * .85);
   const wind = WEATHERS[G.route.spec.weather].wind;
@@ -614,7 +624,9 @@ function step(dt) {
   p.z += vz * dt;
   p.y += (p.vsi / 60) * dt * 3.1;
   p.y = Math.min(p.y, 460);
-  if (!dry) G.fuel = Math.max(0, G.fuel - dt * (boost ? 2.5 : 1.05));
+  if (!dry) G.fuel = Math.max(0,
+    G.fuel - dt * (boost ? 2.5 : 1.05) * (G.refit.burnMul || 1));
+  if (p.speed > 185) unlock("Speed Demon");
   if (G.fuel < G.maxFuel * .25 && !G.warnedFuel) {
     G.warnedFuel = true;
     toast("LOW FUEL - thread a ring to refuel", 2400);
@@ -682,14 +694,17 @@ function checkRing(isle) {
     ringChime(G.combo);
     if (G.ringsHit === 1) unlock("First Thread");
     if (G.combo >= 5) unlock("Combo Five");
+    if (G.combo >= 8) unlock("Combo Eight");
     if (sinkSecondsLeft(isle) < 8) unlock("Photo Finish");
     G.nextRing++;
   } else if (off <= ringR * 1.9 && !isle.grazed) {
     isle.grazed = true;
-    G.score += 150;
+    const grazePts = G.refit.graze || 150;
+    G.score += grazePts;
     G.fuel = Math.min(G.maxFuel, G.fuel + 5);
-    logEvent("Near miss at " + isle.name + " - graze +150, combo saved.");
-    toast("NEAR MISS +150 - combo saved", 1600);
+    logEvent("Near miss at " + isle.name + " - graze +" + grazePts +
+      ", combo saved.");
+    toast("NEAR MISS +" + grazePts + " - combo saved", 1600);
     beep(880, .25, "triangle", .12);
     unlock("Near Miss Artist");
   }
@@ -783,22 +798,55 @@ function drawSky(weather) {
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#fff3d6";
   ctx.beginPath(); ctx.arc(sunX, sunY, 30, 0, TAU); ctx.fill();
-  /* distant archipelago silhouettes fill the horizon */
-  const rng = makeRng(4242 + G.routeIndex * 17);
-  ctx.fillStyle = "rgba(20,52,80,.5)";
-  for (let i = 0; i < 16; i++) {
-    const bx = (i / 15) * W + (rng() - .5) * 90;
-    const bw = 90 + rng() * 190, bh = 16 + rng() * 44;
-    ctx.beginPath();
-    ctx.moveTo(bx - bw / 2, H * .615);
-    ctx.lineTo(bx - bw * .22, H * .615 - bh);
-    ctx.lineTo(bx + bw * .18, H * .615 - bh * .72);
-    ctx.lineTo(bx + bw / 2, H * .615);
-    ctx.closePath(); ctx.fill();
+  /* layered cloud bands give the sky depth */
+  const crng = makeRng(991 + G.routeIndex * 31);
+  for (let band = 0; band < 3; band++) {
+    ctx.fillStyle = "rgba(255,255,255," + (.05 + band * .035) + ")";
+    for (let i = 0; i < 7; i++) {
+      const cx = crng() * W, cy = H * (.06 + band * .11) + crng() * 30;
+      const cw = 70 + crng() * 130;
+      for (const puff of [[0, 0, 1], [-.5, .16, .62], [.5, .12, .7]]) {
+        ctx.beginPath();
+        ctx.ellipse(cx + puff[0] * cw, cy + puff[1] * cw * .3,
+          cw * puff[2] * .55, cw * puff[2] * .16, 0, 0, TAU);
+        ctx.fill();
+      }
+    }
   }
-  /* sea with sun glitter */
-  ctx.fillStyle = weather.sea;
+  /* distant archipelago silhouettes fill the horizon, two depth layers */
+  const rng = makeRng(4242 + G.routeIndex * 17);
+  for (const layer of [{ a: .28, y: .6, h: .7 }, { a: .52, y: .615, h: 1 }]) {
+    ctx.fillStyle = "rgba(20,52,80," + layer.a + ")";
+    for (let i = 0; i < 16; i++) {
+      const bx = (i / 15) * W + (rng() - .5) * 90;
+      const bw = 90 + rng() * 190, bh = (16 + rng() * 44) * layer.h;
+      ctx.beginPath();
+      ctx.moveTo(bx - bw / 2, H * layer.y);
+      ctx.lineTo(bx - bw * .22, H * layer.y - bh);
+      ctx.lineTo(bx + bw * .18, H * layer.y - bh * .72);
+      ctx.lineTo(bx + bw / 2, H * layer.y);
+      ctx.closePath(); ctx.fill();
+      if (rng() < .4) { /* tiny lighthouse + town lights on the ridge */
+        ctx.fillStyle = "rgba(255,233,168,.9)";
+        ctx.fillRect(bx - 1.5, H * layer.y - bh - 7, 3, 7);
+        for (let k = 0; k < 5; k++) {
+          ctx.fillRect(bx - bw * .2 + rng() * bw * .4,
+            H * layer.y - bh * (.25 + rng() * .4), 2.4, 2.4);
+        }
+        ctx.fillStyle = "rgba(20,52,80," + layer.a + ")";
+      }
+    }
+  }
+  /* sea: depth gradient, sun glitter, rolling wave arcs */
+  const seaGrad = ctx.createLinearGradient(0, H * .615, 0, H);
+  seaGrad.addColorStop(0, weather.sea);
+  seaGrad.addColorStop(1, "rgba(4,32,54,.96)");
+  ctx.fillStyle = seaGrad;
   ctx.fillRect(0, H * .615, W, H * .385);
+  ctx.fillStyle = weather.sea;
+  ctx.globalAlpha = .55;
+  ctx.fillRect(0, H * .615, W, H * .1);
+  ctx.globalAlpha = 1;
   ctx.strokeStyle = "rgba(255,240,200,.34)";
   ctx.lineWidth = 2;
   const t = performance.now() / 1000;
@@ -820,6 +868,30 @@ function drawSky(weather) {
     ctx.lineTo((i * 173) % W + 54, yy);
     ctx.stroke();
   }
+  /* wave arcs + foam speckles so the sea never reads empty */
+  const wrng = makeRng(7331 + G.routeIndex * 13);
+  ctx.strokeStyle = "rgba(190,230,245,.22)";
+  for (let i = 0; i < 46; i++) {
+    const wx = wrng() * W;
+    const wy = H * .63 + Math.pow(wrng(), 1.6) * H * .35;
+    const ww = 14 + (wy / H) * 74 * wrng();
+    ctx.lineWidth = 1 + (wy / H) * 1.8;
+    ctx.beginPath();
+    ctx.ellipse(wx, wy, ww, ww * .14, 0, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(255,255,255,.35)";
+  for (let i = 0; i < 70; i++) {
+    const fx = wrng() * W, fy = H * .63 + Math.pow(wrng(), 1.4) * H * .35;
+    ctx.fillRect(fx, fy, 2 + wrng() * 5, 1.4);
+  }
+  /* horizon haze */
+  const haze = ctx.createLinearGradient(0, H * .55, 0, H * .66);
+  haze.addColorStop(0, "rgba(255,240,214,0)");
+  haze.addColorStop(.55, "rgba(255,240,214,.2)");
+  haze.addColorStop(1, "rgba(255,240,214,0)");
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, H * .55, W, H * .11);
 }
 
 function drawIsle(cam, isle, weather) {
@@ -850,6 +922,25 @@ function drawIsle(cam, isle, weather) {
   ctx.lineTo(top.x + rPx * .78 + leanPx, top.y);
   ctx.lineTo(base.x + rPx, base.y);
   ctx.closePath(); ctx.fill();
+  /* cliff strata bands + sunlit face */
+  ctx.strokeStyle = "rgba(0,0,0,.16)";
+  ctx.lineWidth = Math.max(1, rPx * .016);
+  for (let band = 1; band <= 3; band++) {
+    const by = lerp(top.y, base.y, band / 4);
+    const inset = rPx * (.78 + band * .055);
+    ctx.beginPath();
+    ctx.moveTo(top.x - inset + leanPx * (1 - band / 5), by);
+    ctx.quadraticCurveTo(top.x + leanPx * .6, by + rPx * .05,
+      top.x + inset + leanPx * (1 - band / 5), by);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(255,220,170,.14)";
+  ctx.beginPath();
+  ctx.moveTo(top.x + leanPx, top.y);
+  ctx.lineTo(top.x + rPx * .78 + leanPx, top.y);
+  ctx.lineTo(base.x + rPx, base.y);
+  ctx.lineTo(base.x, base.y);
+  ctx.closePath(); ctx.fill();
   ctx.fillStyle = "rgba(16,48,72,.55)";
   const wetY = lerp(base.y, top.y, sinkFrac * .8);
   ctx.beginPath();
@@ -858,8 +949,17 @@ function drawIsle(cam, isle, weather) {
   ctx.lineTo(base.x + rPx * .9, wetY);
   ctx.lineTo(base.x + rPx, base.y);
   ctx.closePath(); ctx.fill();
-  /* grassy top */
-  ctx.fillStyle = isle.palette[0];
+  /* sandy beach rim, then grassy top with a lit centre */
+  ctx.fillStyle = "rgba(240,214,160,.92)";
+  ctx.beginPath();
+  ctx.ellipse(top.x + leanPx, top.y + rPx * .015, rPx * .84, rPx * .26, 0, 0, TAU);
+  ctx.fill();
+  const grass = ctx.createRadialGradient(top.x + leanPx, top.y, rPx * .1,
+    top.x + leanPx, top.y, rPx * .82);
+  grass.addColorStop(0, "#8fd07a");
+  grass.addColorStop(.55, isle.palette[0]);
+  grass.addColorStop(1, "rgba(28,84,48,.96)");
+  ctx.fillStyle = grass;
   ctx.beginPath();
   ctx.ellipse(top.x + leanPx, top.y, rPx * .8, rPx * .24, 0, 0, TAU);
   ctx.fill();
@@ -895,20 +995,51 @@ function drawIsle(cam, isle, weather) {
         isle.height - sinkY, isle.z + tr.dz);
       if (!q) continue;
       const s = Math.max(1.4, 11 * tr.s * q.s);
-      ctx.fillStyle = "#2e6b3e";
+      ctx.fillStyle = "rgba(10,40,24,.28)";
       ctx.beginPath();
-      ctx.moveTo(q.x, q.y - s * 1.7);
-      ctx.lineTo(q.x - s * .55, q.y);
-      ctx.lineTo(q.x + s * .55, q.y);
-      ctx.closePath(); ctx.fill();
+      ctx.ellipse(q.x + s * .3, q.y, s * .62, s * .16, 0, 0, TAU);
+      ctx.fill();
+      if (tr.s > 1.15) { /* round-canopy trees break up the pines */
+        ctx.fillStyle = "#5a4230";
+        ctx.fillRect(q.x - s * .07, q.y - s * .8, s * .14, s * .8);
+        ctx.fillStyle = "#3f8f4f";
+        ctx.beginPath(); ctx.arc(q.x, q.y - s * 1.05, s * .62, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#63b96e";
+        ctx.beginPath();
+        ctx.arc(q.x - s * .2, q.y - s * 1.28, s * .38, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = "#2e6b3e";
+        ctx.beginPath();
+        ctx.moveTo(q.x, q.y - s * 1.7);
+        ctx.lineTo(q.x - s * .55, q.y);
+        ctx.lineTo(q.x + s * .55, q.y);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(140,220,140,.5)";
+        ctx.beginPath();
+        ctx.moveTo(q.x, q.y - s * 1.7);
+        ctx.lineTo(q.x - s * .3, q.y - s * .7);
+        ctx.lineTo(q.x + s * .08, q.y - s * .7);
+        ctx.closePath(); ctx.fill();
+      }
     }
     for (const hs of isle.houses) {
       const q = project(cam, isle.x + hs.dx,
         isle.height - sinkY, isle.z + hs.dz);
       if (!q) continue;
       const w = Math.max(1.6, hs.w * q.s), h = Math.max(1.6, hs.h * q.s);
+      ctx.fillStyle = "rgba(10,40,24,.3)";
+      ctx.beginPath();
+      ctx.ellipse(q.x + w * .34, q.y, w * .66, w * .18, 0, 0, TAU);
+      ctx.fill();
       ctx.fillStyle = "#f3e6cf";
       ctx.fillRect(q.x - w / 2, q.y - h, w, h);
+      ctx.fillStyle = "rgba(120,80,50,.35)";
+      ctx.fillRect(q.x + w * .18, q.y - h, w * .32, h);
+      if (w > 5) {
+        ctx.fillStyle = hs.lit ? "#ffd166" : "rgba(70,100,130,.8)";
+        ctx.fillRect(q.x - w * .3, q.y - h * .68, w * .2, h * .24);
+        ctx.fillRect(q.x + w * .12, q.y - h * .68, w * .2, h * .24);
+      }
       ctx.fillStyle = isle.palette[2];
       ctx.beginPath();
       ctx.moveTo(q.x - w * .62, q.y - h);
@@ -996,6 +1127,13 @@ function drawRing(cam, isle, isTarget) {
   const colour = !isTarget ? "rgba(255,220,150,.5)" :
     left < 30 ? "#ff5a4a" : left < 60 ? "#ff9a3d" : "#ffd166";
   const pulse = 1 + Math.sin(performance.now() / (left < 30 ? 130 : 340)) * .045;
+  if (isTarget) { /* halo so the target ring reads at thumbnail size */
+    const halo = ctx.createRadialGradient(c.x, c.y, r * .4, c.x, c.y, r * 1.7);
+    halo.addColorStop(0, "rgba(255,205,110,.34)");
+    halo.addColorStop(1, "rgba(255,205,110,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r * 1.7, 0, TAU); ctx.fill();
+  }
   ctx.strokeStyle = colour;
   ctx.lineWidth = Math.max(2.4, r * .11);
   ctx.beginPath();
@@ -1075,10 +1213,31 @@ function drawPlane() {
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = "#fff3d6";
   ctx.fillRect(-158, 20, 26, 8); ctx.fillRect(132, 20, 26, 8);
-  /* fuselage + tail */
-  ctx.fillStyle = "#f6ead2";
+  /* wing shading, panel lines and navigation lights */
+  ctx.fillStyle = "rgba(120,45,10,.28)";
+  ctx.beginPath();
+  ctx.moveTo(-146, 40); ctx.lineTo(146, 40); ctx.lineTo(158, 22);
+  ctx.lineTo(34, 6); ctx.lineTo(-34, 6); ctx.lineTo(-158, 22);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(120,45,10,.4)";
+  ctx.lineWidth = 1.6;
+  for (const px of [-104, -64, 64, 104]) {
+    ctx.beginPath(); ctx.moveTo(px, 8); ctx.lineTo(px * 1.06, 38); ctx.stroke();
+  }
+  ctx.fillStyle = "#ff4a3d";
+  ctx.beginPath(); ctx.arc(-156, 24, 4.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#3dff7a";
+  ctx.beginPath(); ctx.arc(156, 24, 4.6, 0, TAU); ctx.fill();
+  /* fuselage + tail, shaded like a sunlit hull */
+  const hull = ctx.createLinearGradient(-27, 0, 27, 0);
+  hull.addColorStop(0, "#d9c8a6"); hull.addColorStop(.42, "#fff6e0");
+  hull.addColorStop(1, "#c9ae84");
+  ctx.fillStyle = hull;
   ctx.beginPath();
   ctx.ellipse(0, 8, 27, 58, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "#e8763a";
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(0, 26, 24, 34, 0, .25, Math.PI - .25); ctx.stroke();
   ctx.fillStyle = "#e8763a";
   ctx.beginPath();
   ctx.moveTo(-52, 58); ctx.lineTo(0, 40); ctx.lineTo(52, 58);
@@ -1300,10 +1459,21 @@ function showMenu() {
   const atlas = $("atlas");
   atlas.innerHTML = "";
   const today = dailyRouteIndex();
+  const cellHues = [38, 205, 18, 262, 210, 150];
   for (let i = 0; i < 144; i++) {
     const cell = document.createElement("div");
     cell.className = "cell" + (save.landed[i] ? " done" : "") +
       (i === today ? " today" : "");
+    if (!save.landed[i]) {
+      const spec = routeSpec(i);
+      cell.style.background = "hsl(" + cellHues[spec.weather] + ",52%," +
+        (30 + (i % 12) * 2.2) + "%)";
+    }
+    if (save.medals[i]) {
+      cell.style.boxShadow = "inset 0 0 0 3px " +
+        (save.medals[i] === "gold" ? "#ffe27a" :
+         save.medals[i] === "silver" ? "#e8f2ff" : "#e0a06a");
+    }
     cell.title = routeLabel(i) + (save.medals[i] ? " - " + save.medals[i] : "");
     cell.style.cursor = "pointer";
     cell.onclick = () => { G.routeIndex = i; showMenu(); };
@@ -1332,7 +1502,7 @@ function showMenu() {
   const achCount = Object.keys(save.achievements).length;
   $("progressInfo").textContent =
     "Landed " + landedCount + "/144 routes - achievements " + achCount +
-    "/10 - best score " + fmtNum(save.best) +
+    "/16 - best score " + fmtNum(save.best) +
     " - daily route is outlined in orange.";
   updateHud(true);
 }
@@ -1416,7 +1586,10 @@ function applyShot(name) {
   if (name === "atlas") {
     G.routeIndex = 5;
     save.landed = {}; save.medals = {};
-    for (let i = 0; i < 144; i += 7) save.landed[i] = true;
+    for (let i = 0; i < 144; i += 7) {
+      save.landed[i] = true;
+      save.medals[i] = i % 21 === 0 ? "gold" : i % 14 === 0 ? "silver" : "bronze";
+    }
     showMenu();
     return;
   }
@@ -1596,6 +1769,33 @@ function runTests() {
   G.plane.x = wt.x + 1200; G.plane.z = wt.z; G.plane.y = 320;
   step(.016); step(.016);
   ok("30s warning once", G.warnedRing === 0);
+  /* v2 systems: 6 refits, 16 achievements, each really wired */
+  ok("six refits six achievements sets", REFITS.length === 6 &&
+    ACHIEVEMENTS.length === 16);
+  G.refit = REFITS[3]; startFlight(2);
+  G.plane.throttle = 1;
+  for (let i = 0; i < 60; i++) step(.05);
+  const trimSpeed = G.plane.speed;
+  G.refit = REFITS[0]; startFlight(2);
+  G.plane.throttle = 1;
+  for (let i = 0; i < 60; i++) step(.05);
+  ok("tailwind trim is faster", trimSpeed > G.plane.speed + 4);
+  G.refit = REFITS[4]; startFlight(2);
+  const fuel0 = G.fuel;
+  for (let i = 0; i < 20; i++) step(.05);
+  const saverBurn = fuel0 - G.fuel;
+  G.refit = REFITS[0]; startFlight(2);
+  const fuel1 = G.fuel;
+  for (let i = 0; i < 20; i++) step(.05);
+  ok("fuel saver burns less", saverBurn < (fuel1 - G.fuel) * .85);
+  G.refit = REFITS[5]; startFlight(2);
+  const gt = ringIsles()[0];
+  gt.started = true;
+  G.plane.x = gt.x + gt.ringR * 1.5; G.plane.z = gt.z; G.plane.y = gt.ringY;
+  const score0 = G.score;
+  checkRing(gt);
+  ok("graze magnet pays 300", G.score - score0 === 300);
+  G.refit = REFITS[0];
   const passed = out.filter(l => l.startsWith("PASS")).length;
   document.title = "TESTS " + passed + "/" + out.length;
   const pre = document.createElement("pre");

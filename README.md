@@ -1,4 +1,4 @@
-# FALLING ISLES: push or divert? every island is sinking - 144 routes, 12 rings, 10 achievements, 3 refits, graded landing, flight recorder, par-time medals, daily route, 298,353 procedural units
+# FALLING ISLES: push or divert? every island is sinking - 144 routes, 12 rings, 16 achievements, 6 refits, graded landing, flight recorder, par-time medals, daily route, 298,353 procedural units
 
 ![make.fun](https://make.fun/badge/best-flight-game-20261219-1200.svg)
 ![rank](https://make.fun/badge/best-flight-game-20261219-1200/chen1530301/falling-isles/rank.svg)
@@ -41,8 +41,9 @@ slow and aligned, on the last runway isle still standing.
   ring 12). Under 30 seconds you get the call: push for the ring, or press
   **X** to abandon it for -400 points and -6 fuel while your combo survives.
   Graze a ring for a **near miss +150** that saves the combo instead.
-- **3 refits** before takeoff: Extra Tank (+18 fuel), Wide Rings (+15%),
-  Slow Sink (isles sink 12% slower).
+- **6 refits** before takeoff: Extra Tank (+18 fuel), Wide Rings (+15%),
+  Slow Sink (isles sink 12% slower), Tailwind Trim (+12% cruise speed),
+  Fuel Saver (burn 30% less), Graze Magnet (near miss pays +300).
 - **Par-time medals**: par comes from each route's real distance. Gold for
   11+ rings inside par, silver for 8+ inside 1.25x par, bronze for landing.
 - **Graded landing + flight recorder**: touchdown speed, alignment,
@@ -51,7 +52,7 @@ slow and aligned, on the last runway isle still standing.
 - **Sinking you can see**: foam rings expand, a wet band climbs the cliff,
   the next ring turns orange under 60 s and red under 30 s, and gold
   glidepath diamonds stream toward the target.
-- **Systems**: 144-route atlas with landed marks and medals, 10
+- **Systems**: 144-route atlas with landed marks and medals, 16
   achievements, a date-seeded daily route, best score in localStorage,
   WebAudio-synthesised sound with no audio files.
 
@@ -60,7 +61,7 @@ slow and aligned, on the last runway isle still standing.
 Open `game/index.html` in a desktop browser. No server, no network, one
 static file, keyboard + mouse + touch.
 
-Self-test: open `game/index.html?test=1` - 30 assertions covering the
+Self-test: open `game/index.html?test=1` - 34 assertions covering the
 content audit, deterministic routes, ring threading, near-miss graze,
 the divert decision, refits, landing grades, medals, runway landing,
 sea crash, dry-tank glide, touch steering and camera smoothing.
